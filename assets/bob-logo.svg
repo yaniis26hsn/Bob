@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 620" width="520" height="620" role="img" aria-label="Bob logo — a SpongeBob-style sponge giving an OK sign">
+  <defs>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="520" height="620" rx="28" fill="#ffe9a8"/>
+
+  <!-- Speech bubble -->
+  <g>
+    <rect x="295" y="36" width="200" height="74" rx="18" fill="#fff" stroke="#1a1a1a" stroke-width="4"/>
+    <path d="M 362 100 L 330 128 L 372 106 Z" fill="#fff" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+    <text x="395" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#1a1a1a">it's all good,</text>
+    <text x="395" y="96" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#1a1a1a">bro. ✌</text>
+  </g>
+
+  <!-- Arm + OK hand -->
+  <g id="ok-hand">
+    <!-- arm -->
+    <line x1="115" y1="352" x2="92" y2="252" stroke="#1a1a1a" stroke-width="46" stroke-linecap="round"/>
+    <line x1="115" y1="352" x2="92" y2="252" stroke="#ffd21f" stroke-width="38" stroke-linecap="round"/>
+
+    <!-- three fingers up -->
+    <rect x="50" y="118" width="22" height="46" rx="11" fill="#ffd21f" stroke="#1a1a1a" stroke-width="5"/>
+    <rect x="80" y="114" width="22" height="50" rx="11" fill="#ffd21f" stroke="#1a1a1a" stroke-width="5"/>
+    <rect x="110" y="118" width="22" height="46" rx="11" fill="#ffd21f" stroke="#1a1a1a" stroke-width="5"/>
+
+    <!-- OK ring (thumb + index) -->
+    <circle cx="91" cy="188" r="38" fill="#fff"/>
+    <circle cx="91" cy="188" r="38" fill="none" stroke="#ffd21f" stroke-width="34"/>
+    <circle cx="91" cy="188" r="52" fill="none" stroke="#1a1a1a" stroke-width="6"/>
+    <circle cx="91" cy="188" r="24" fill="none" stroke="#1a1a1a" stroke-width="6"/>
+  </g>
+
+  <!-- Sponge body -->
+  <g id="sponge" filter="url(#soft)">
+    <rect x="110" y="130" width="300" height="290" rx="52" fill="#ffd21f" stroke="#1a1a1a" stroke-width="7"/>
+
+    <!-- pores -->
+    <ellipse cx="160" cy="185" rx="14" ry="18" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="360" cy="175" rx="16" ry="12" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="280" cy="160" rx="12" ry="15" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="150" cy="320" rx="16" ry="11" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="370" cy="330" rx="13" ry="17" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="215" cy="380" rx="11" ry="14" fill="#eebb0d" opacity="0.7"/>
+    <ellipse cx="330" cy="390" rx="16" ry="11" fill="#eebb0d" opacity="0.7"/>
+
+    <!-- eyebrows -->
+    <path d="M 168 158 Q 206 140 244 158" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 276 158 Q 314 140 352 158" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+
+    <!-- eyes -->
+    <ellipse cx="210" cy="220" rx="44" ry="56" fill="#fff" stroke="#1a1a1a" stroke-width="6"/>
+    <ellipse cx="310" cy="220" rx="44" ry="56" fill="#fff" stroke="#1a1a1a" stroke-width="6"/>
+    <circle cx="222" cy="236" r="14" fill="#1a1a1a"/>
+    <circle cx="320" cy="236" r="14" fill="#1a1a1a"/>
+    <circle cx="218" cy="230" r="5" fill="#fff"/>
+    <circle cx="316" cy="230" r="5" fill="#fff"/>
+
+    <!-- lashes -->
+    <path d="M 210 160 L 202 150 M 224 160 L 218 148 M 182 166 L 172 158" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 310 160 L 318 150 M 296 160 L 302 148 M 338 166 L 348 158" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- nose -->
+    <ellipse cx="262" cy="272" rx="24" ry="80" transform="rotate(-8 262 272)" fill="#ffd21f" stroke="#1a1a1a" stroke-width="6"/>
+
+    <!-- freckles -->
+    <circle cx="150" cy="308" r="4" fill="#1a1a1a" opacity="0.6"/>
+    <circle cx="164" cy="318" r="4" fill="#1a1a1a" opacity="0.6"/>
+    <circle cx="176" cy="308" r="4" fill="#1a1a1a" opacity="0.6"/>
+    <circle cx="344" cy="308" r="4" fill="#1a1a1a" opacity="0.6"/>
+    <circle cx="356" cy="318" r="4" fill="#1a1a1a" opacity="0.6"/>
+    <circle cx="370" cy="308" r="4" fill="#1a1a1a" opacity="0.6"/>
+  </g>
+
+  <!-- Mouth -->
+  <path d="M 150 345 Q 260 435 370 345" fill="none" stroke="#1a1a1a" stroke-width="7" stroke-linecap="round"/>
+  <!-- teeth -->
+  <path d="M 225 350 L 295 350 L 295 382 L 284 366 L 274 384 L 263 368 L 253 384 L 243 366 L 225 382 Z" fill="#fff" stroke="#1a1a1a" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Shirt + tie -->
+  <g id="shirt">
+    <rect x="175" y="412" width="170" height="96" rx="34" fill="#fff" stroke="#1a1a1a" stroke-width="6"/>
+    <path d="M 260 412 L 244 452 L 276 452 Z" fill="#e63946" stroke="#1a1a1a" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M 244 452 L 260 470 L 276 452 L 260 492 Z" fill="#e63946" stroke="#1a1a1a" stroke-width="5" stroke-linejoin="round"/>
+    <!-- collar -->
+    <path d="M 212 414 L 238 440 L 246 414 Z" fill="#fff" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 282 414 L 290 440 L 312 414 Z" fill="#fff" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="260" y="566" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="64" letter-spacing="4" fill="#1a1a1a">BOB</text>
+  <text x="260" y="600" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#4a4a4a">your AI companion</text>
+</svg>

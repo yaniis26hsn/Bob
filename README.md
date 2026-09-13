@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/bob-logo.png" alt="Bob logo — a sponge flashing an OK sign" width="320">
+
 # 🧿 Bob
 
 **Your AI CLI companion — one prompt, any provider.**
