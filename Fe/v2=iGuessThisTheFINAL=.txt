@@ -1,0 +1,670 @@
+# Bob — Desktop AI Assistant
+
+## 1. Product Overview
+
+Bob is a lightweight, always-accessible AI assistant designed for desktop users, particularly Windows users.
+
+The purpose of Bob is to make AI assistance available instantly during everyday computer usage, without requiring users to open a browser, navigate to an AI website, switch applications, or start a lengthy conversation.
+
+Users frequently need AI for small, everyday tasks:
+- Asking quick questions
+- Understanding technical concepts
+- Explaining errors
+- Translating text
+- Summarizing content
+- Rewriting text
+- Understanding code
+- Getting quick recommendations
+- Solving small problems
+- Asking follow-up questions about previous answers
+
+Instead of behaving like a traditional chatbot with a large interface and permanent conversation history, Bob should provide a fast, lightweight, accessible AI experience.
+
+The central philosophy is:
+
+**AI should be available whenever you need it, without interrupting what you're doing.**
+
+Bob should feel like a small desktop utility rather than another application the user has to actively navigate.
+
+---
+
+## 2. Product Philosophy
+
+Bob follows these principles:
+
+### Fast by default
+Opening the assistant, asking a question, and receiving an answer should require as few actions as possible.
+
+### Concise by default
+Bob should generally provide short, direct, useful answers without unnecessary explanations.
+
+However, conciseness must not compromise task completion.
+
+If the user requests translation, summarization, coding, rewriting, detailed explanation, comparison, analysis, or another task requiring a longer answer, Bob should provide the complete result rather than artificially shortening it.
+
+### Context-aware
+Bob should understand follow-up questions and references to earlier messages without requiring the user to repeat information.
+
+### Temporary rather than permanent conversations
+Bob is not intended to maintain a permanent chat history.
+
+Conversation context should exist temporarily during an active session and be discarded when the session is explicitly closed or reset.
+
+### Accessible to everyone
+The primary interaction should be clicking an easily accessible button. Keyboard shortcuts should be optional conveniences, not mandatory ways to use the application.
+
+### Minimal and unobtrusive
+Bob should occupy as little screen space as possible and avoid distracting the user.
+
+### Simple architecture
+The application should avoid unnecessary complexity, databases, services, frameworks, and features that don't directly contribute to the product.
+
+---
+
+# 3. Main Interface
+
+## 3.1 Persistent Assistant Button
+
+Bob should provide a small, easily accessible button that serves as the primary entry point to the assistant.
+
+The button should:
+- Be small and unobtrusive.
+- Have a recognizable Bob/AI icon.
+- Remain easily accessible while the user works.
+- Be clickable.
+- Ideally be draggable to a preferred screen position.
+- Stay above normal windows when appropriate.
+- Have a tooltip identifying it as Bob or the AI assistant.
+- Avoid interfering with normal computer usage.
+
+Clicking the button opens the assistant interface.
+
+The button should be the primary method of access because not every user is familiar with keyboard shortcuts.
+
+## 3.2 System Tray
+
+Bob should also have a Windows system-tray presence.
+
+The tray menu should include:
+- Open Bob
+- Settings (when implemented)
+- Quit
+
+The application should be capable of remaining active in the background.
+
+Hiding the assistant should not terminate the application.
+
+Choosing Quit should completely terminate Bob.
+
+## 3.3 Optional Keyboard Shortcut
+
+Bob should support a global keyboard shortcut.
+
+The initial shortcut may be:
+
+Ctrl + Space
+
+The shortcut should:
+- Work while the user is using other applications.
+- Open Bob or bring it to the foreground.
+- Focus the input field automatically.
+- Behave consistently with clicking the assistant button.
+
+The shortcut should eventually be configurable.
+
+The keyboard shortcut is optional functionality. The assistant button must remain available independently.
+
+---
+
+# 4. Assistant Widget
+
+When the user clicks the Bob button, a compact floating window/widget should appear.
+
+The interface should be:
+- Minimal
+- Modern
+- Clean
+- Responsive
+- Easy to use
+- Appropriate for a desktop utility
+
+It should not resemble a full ChatGPT clone.
+
+## 4.1 Widget Layout
+
+The widget should contain:
+
+### Header
+- Bob's name and/or icon
+- Close control
+- New Chat/reset control
+- Potentially a settings button
+
+### Conversation area
+- User messages
+- Assistant messages
+- Loading indicators
+- Streaming responses
+- Automatic scrolling when appropriate
+
+### Input area
+- Text input
+- Send button
+- Enter-to-send behavior
+- Ability to enter multiline text when appropriate
+
+### Message actions
+Assistant messages may have:
+- Copy
+- Retry
+- Other useful actions when appropriate
+
+The interface should remain compact for ordinary questions but expand or scroll appropriately when longer content is generated.
+
+## 4.2 Window Behavior
+
+Bob's widget should:
+- Open quickly.
+- Automatically focus the input field.
+- Allow the user to begin typing immediately.
+- Stay above other windows when appropriate.
+- Support hiding and reopening.
+- Support resizing if necessary.
+- Avoid unnecessary animations or delays.
+- Close or hide using appropriate controls and keyboard interactions.
+
+---
+
+# 5. Conversation Behavior
+
+Bob is a question-and-answer assistant, not a permanent conversational platform.
+
+Nevertheless, conversations should feel natural when multiple related questions are asked.
+
+Example:
+
+User:
+"What is JWT?"
+
+Bob:
+"JWT (JSON Web Token) is a compact token used to securely transmit information between parties. It is commonly used for authentication."
+
+User:
+"How do I use it in Express?"
+
+Bob understands that "it" refers to JWT and responds accordingly.
+
+User:
+"What are its disadvantages?"
+
+Bob understands the same context.
+
+Users should be able to ask follow-up questions without repeating the entire context.
+
+## 5.1 New Chat
+
+The widget should have a New Chat action.
+
+When selected:
+- The current context is immediately cleared.
+- The conversation display is reset.
+- The user can begin a new unrelated topic.
+
+## 5.2 Closing the Assistant
+
+Closing the assistant session should clear its temporary conversation context.
+
+The user should not have to manually delete old messages.
+
+## 5.3 Hiding Versus Closing
+
+These are two different actions:
+
+### Hide
+- The widget disappears.
+- Bob remains active.
+- The conversation context is preserved.
+- Reopening Bob restores the current conversation.
+
+### Close session
+- The assistant session ends.
+- The temporary context is deleted.
+- Reopening Bob starts a fresh conversation.
+
+This distinction is important.
+
+Clicking outside the widget or temporarily hiding it should not unexpectedly destroy the conversation.
+
+---
+
+# 6. Context Management
+
+Bob should remember relevant information from the current conversation without permanently storing conversations.
+
+## 6.1 Temporary Context
+
+During an active session, Bob may retain:
+- Recent user messages
+- Recent assistant responses
+- Information necessary to understand follow-up questions
+- Relevant details introduced earlier in the current conversation
+
+This information should be used to provide coherent answers.
+
+## 6.2 Context Limits
+
+Context must not grow indefinitely.
+
+Implement reasonable limits, such as:
+- Maximum number of messages
+- Maximum context/token size
+- Limits on excessively large inputs
+
+The limits should be configurable in the future.
+
+When the context approaches its limit, Bob should use a sensible strategy to preserve useful information while keeping the assistant responsive.
+
+Initially, use a simple approach.
+
+Do not introduce vector databases, embeddings, semantic search, or complicated memory systems into the first version.
+
+## 6.3 No Permanent Chat History
+
+By default, Bob should not maintain a permanent conversation history.
+
+When a session is closed or New Chat is selected, the temporary conversation should be cleared.
+
+The application should avoid storing conversation content on disk unless a future feature explicitly requires it and the user has control over that behavior.
+
+---
+
+# 7. AI Response Behavior
+
+Bob should use an appropriate response length depending on the request.
+
+## 7.1 Short Questions
+
+For simple factual or conceptual questions, provide a direct answer.
+
+Example:
+
+User:
+"What does HTTP 429 mean?"
+
+Bob:
+"HTTP 429 means 'Too Many Requests.' The server is temporarily limiting requests because too many were sent within a certain period."
+
+Avoid unnecessary introductions, conclusions, and excessive details.
+
+## 7.2 Explanations
+
+For requests such as:
+- Explain this concept.
+- What does this code do?
+- Why does this error happen?
+- How does this work?
+
+Bob should provide enough detail to make the subject understandable, but avoid unnecessary verbosity.
+
+## 7.3 Translation
+
+When asked to translate text, provide the complete translation.
+
+Do not summarize the source text or shorten the translation unnecessarily.
+
+## 7.4 Summarization
+
+When asked to summarize content, generate a useful summary whose length depends on the input and the user's instructions.
+
+## 7.5 Coding
+
+For programming tasks:
+- Provide code when appropriate.
+- Explain only the necessary details.
+- Respect the language, framework, and context specified by the user.
+- Provide complete code when requested.
+- Avoid unnecessary explanations when the user simply needs a code solution.
+
+## 7.6 Writing
+
+For rewriting, correcting, drafting, or improving text, provide the complete requested result.
+
+## 7.7 General Rule
+
+Bob should follow this principle:
+
+"Answer directly and concisely by default. Use the amount of detail necessary to properly complete the user's request. Never sacrifice completeness or usefulness merely to make the response shorter."
+
+---
+
+# 8. AI Integration
+
+Bob should use an AI provider through an API.
+
+The initial version should use one provider to reduce development complexity.
+
+The AI integration should:
+- Be separated from the UI code.
+- Support sending the current question and relevant conversation context.
+- Support streaming responses if the provider allows it.
+- Handle API errors.
+- Handle network failures.
+- Handle rate limits.
+- Handle cancellation when appropriate.
+- Avoid unnecessarily complicated architecture.
+
+Multiple providers and model selection may be added later.
+
+API credentials should be handled carefully and must not be exposed unnecessarily.
+
+---
+
+# 9. Interaction Features
+
+## 9.1 Copy
+
+Users should be able to copy assistant responses easily.
+
+## 9.2 Retry
+
+Users should be able to retry a failed request.
+
+## 9.3 Loading State
+
+Bob should clearly indicate when the AI is generating a response.
+
+## 9.4 Streaming
+
+When possible, responses should appear progressively instead of waiting for the entire answer.
+
+This helps Bob feel faster.
+
+## 9.5 Error Handling
+
+Errors should be displayed in a clear, understandable way.
+
+Examples:
+- No internet connection
+- Invalid API key
+- API rate limit
+- Request timeout
+- Provider unavailable
+
+The user should be able to retry when appropriate.
+
+---
+
+# 10. Context From the User's Computer
+
+This is an important future direction for Bob.
+
+Bob should eventually be capable of using information from the user's current computer activity to answer questions.
+
+## 10.1 Clipboard Context
+
+Bob may use copied text when the user asks something that clearly relates to it.
+
+Example:
+
+The user copies:
+
+"HTTP 429 Too Many Requests"
+
+Then asks Bob:
+
+"Explain this."
+
+Bob uses the copied text as context.
+
+Clipboard access should be implemented carefully and transparently.
+
+## 10.2 Selected Text
+
+Eventually, users should be able to select text in another application and send it to Bob.
+
+Possible actions:
+- Explain
+- Translate
+- Summarize
+- Rewrite
+- Correct
+- Ask a question about the selection
+
+The objective is to reduce unnecessary copy/paste and application switching.
+
+## 10.3 Screen Understanding
+
+In a later version, Bob may support understanding the user's screen through screenshots or visual context.
+
+Examples:
+- Explain an error displayed on screen.
+- Understand a diagram.
+- Explain a screenshot.
+- Analyze a visible interface.
+- Help with a PDF.
+- Understand an image.
+
+Screen capture should require an intentional action from the user.
+
+---
+
+# 11. Future Contextual Memory
+
+The initial version should use temporary conversational context only.
+
+In the future, Bob could become smarter at retrieving related information from older interactions within an active context system.
+
+For example:
+
+User:
+"What is dependency injection?"
+
+Later:
+"Give me an example in NestJS."
+
+Later:
+"Why is it better than creating objects manually?"
+
+Bob understands the relationship between these questions.
+
+The future system may use:
+- Recent messages
+- Context summaries
+- Topic detection
+- Semantic retrieval
+- Embeddings when genuinely necessary
+
+However, this must not become a complicated permanent-memory system unnecessarily.
+
+The guiding principle remains:
+
+**Remember context when it is useful, discard it when it is no longer needed.**
+
+---
+
+# 12. Settings
+
+Settings may gradually include:
+
+- AI provider
+- API key configuration
+- Model selection
+- Global shortcut
+- Theme
+- Widget position
+- Startup behavior
+- Context limits
+- Response preferences
+- Clipboard/context behavior
+- Privacy controls
+
+Settings should be introduced gradually.
+
+Do not build a complex settings system before the core assistant works.
+
+---
+
+# 13. Privacy
+
+Privacy is an important part of Bob's design.
+
+Bob should:
+- Avoid permanent conversation storage by default.
+- Delete temporary context when the session is closed or reset.
+- Avoid collecting unnecessary information.
+- Avoid accessing the screen or clipboard without a clear reason.
+- Give the user control over context-related features.
+- Keep credentials protected.
+- Clearly distinguish temporary context from persistent settings.
+
+---
+
+# 14. Technology Direction
+
+The intended initial technology stack is:
+
+- Tauri
+- React
+- TypeScript
+- Vite
+- Windows as the initial target platform
+
+Use a lightweight architecture.
+
+Avoid unnecessary:
+- Backend servers
+- Databases
+- Authentication systems
+- Vector databases
+- RAG pipelines
+- Agent frameworks
+- MCP integration
+- Microservices
+- Complex abstractions
+
+These technologies should only be introduced if they provide a concrete benefit to Bob.
+
+---
+
+# 15. Development Roadmap
+
+The project should be built incrementally through seven major development stages.
+
+## Prompt/Milestone 1 — Foundation and Desktop Access
+
+Build:
+- Tauri application
+- React + TypeScript
+- Bob branding
+- Windows desktop foundation
+- Floating assistant button
+- System tray
+- Basic application lifecycle
+
+## Prompt/Milestone 2 — Assistant Widget
+
+Build:
+- Mini chat window
+- Message display
+- Input field
+- Send button
+- Enter-to-send
+- Scrolling
+- Loading states
+- Copy
+- Close/hide controls
+- New Chat
+
+Initially use mock responses to test the interface.
+
+## Prompt/Milestone 3 — AI Integration
+
+Build:
+- AI API connection
+- Centralized AI service
+- Real responses
+- Streaming
+- Appropriate response length
+- Error handling
+- Retry
+
+## Prompt/Milestone 4 — Temporary Context
+
+Build:
+- Conversation context
+- Follow-up question handling
+- Hide → preserve context
+- Close session → clear context
+- New Chat → reset
+- Context limits
+
+## Prompt/Milestone 5 — Global Interaction
+
+Build:
+- Global shortcut
+- Clipboard context
+- Basic contextual interaction
+- Optional selected-text workflow where practical
+
+## Prompt/Milestone 6 — Settings and Polish
+
+Build:
+- Essential settings
+- Model/API configuration
+- Shortcut configuration
+- Appearance
+- UX improvements
+- Error states
+- Focus and window behavior
+- Performance improvements
+
+## Prompt/Milestone 7 — Testing and Release
+
+Perform:
+- Comprehensive testing
+- Bug fixing
+- Build verification
+- Windows packaging
+- Performance review
+- Final cleanup
+
+Do not attempt to implement all future features in the initial version.
+
+---
+
+# 16. What Bob Is NOT
+
+Bob is not intended to be:
+- A full ChatGPT clone.
+- A permanent conversation archive.
+- A social chatbot.
+- An AI agent platform.
+- A complicated automation system.
+- A large application with dozens of features.
+- A replacement for every AI tool.
+
+Bob's strength should be simplicity, accessibility, speed, and context.
+
+---
+
+# 17. Final Product Vision
+
+Bob should sit quietly on the desktop.
+
+When the user needs help, they click the button or use a shortcut.
+
+A small window opens.
+
+The user asks a question.
+
+Bob answers.
+
+The user may ask a follow-up.
+
+Bob understands the context.
+
+When the user is finished, they hide or close the assistant.
+
+The entire experience should feel effortless.
+
+**The goal is to make AI assistance so accessible that users no longer have to think about opening an AI application. They simply ask Bob whenever they need help.**

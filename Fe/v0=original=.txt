@@ -1,0 +1,70 @@
+Here's a detailed overview of the **Bob** project.
+
+## Description
+
+**Bob** ("🧿 Bob") is a Rust-based command-line AI assistant — "Your AI CLI companion — one prompt, any provider." It lets you ask questions, generate code, or get pirate-flavored answers directly from your terminal. It's powered by the unified [`genai`](https://crates.io/crates/genai) client, which resolves a model name to a provider and handles the API request/streaming.
+
+- **Crate name:** `Bob`, version `0.1.0`, edition 2024
+- **Binary:** `bob`
+- **Repository:** github.com/AourfiIdir/Bob
+- **Language/stack:** Rust, with `clap` (CLI), `tokio` (async), `genai` (LLM client), `anyhow`, `colored`, `dirs`, `dotenvy`.
+
+## Features
+
+### 1. One binary, many models
+Switch providers via `--model` (default `gemini-3.6-flash`). Supported providers: **Gemini, OpenAI, Groq, Anthropic, DeepSeek**. Model→provider resolution is handled by `genai`.
+
+### 2. Personas on tap
+Four built-in tones via `-t/--tone`: `professional`, `concise`, `friendly`, `pirate`. Each injects a system instruction (e.g., pirate: "Respond like a 17th-century pirate. Ahoy!").
+
+### 3. Code mode
+`--code` tells the model to return runnable source code instead of prose. It wraps the prompt as "Write code for: {prompt}" and adds "Format the output strictly as runnable source code."
+
+### 4. Zero `.env` hassle
+API keys are stored in `~/.config/bob/Keys.env`, managed by the `set-api` subcommand:
+```
+bob set-api gemini AIza...
+bob set-api openai sk-...
+```
+On startup, keys are loaded from that file (plus a local `.env` fallback). The `update_env` function updates an existing provider's line in place or appends it.
+
+### 5. Cross-platform releases
+GitHub Actions builds Linux/macOS/Windows binaries on tag push (`v*`), producing a draft release with binaries attached and auto-generated notes. (Workflow referenced in README; not present in this checkout.)
+
+### 6. Styled terminal output
+Colored banner (`BOB · your AI CLI companion`, model line, separator), tone label, a "→ Sending …" progress line, and a clean boxed response (── Response ── / ──────). Errors are printed in red with a hint when an API key env var is missing ("you forgot the API key for … run: bob set-api <provider> <key>").
+
+## CLI usage
+
+```
+Usage: bob [OPTIONS] [PROMPT] [COMMAND]
+```
+
+| Arg | Description |
+|---|---|
+| `PROMPT` | The question to ask the AI |
+| `-t, --tone <TONE>` | Persona: professional/concise/friendly/pirate |
+| `-c, --code` | Request runnable source code |
+| `-m, --model <MODEL>` | Model (default `gemini-3.6-flash`) |
+| `-h, --help` | Show help |
+| `-V, --version` | Show version |
+| `set-api <provider> <key>` | Save an API key |
+
+## How it works (per README + source)
+
+1. `bob` parses prompt + flags (clap).
+2. Assembles system instructions (tone + code mode) and the user prompt into a `ChatRequest`.
+3. `genai` resolves the model to a provider, pulls the API key from `~/.config/bob/Keys.env`, and executes the chat (`client.exec_chat`).
+4. Response printed, boxed, colored.
+
+## Development
+
+```bash
+cargo run -- "hello"
+cargo build --release   # → target/release/bob
+cargo test
+```
+
+Releasing: `git tag v1.0.0 && git push origin v1.0.0`.
+
+Built with: Rust · clap · tokio · genai · anyhow · colored.

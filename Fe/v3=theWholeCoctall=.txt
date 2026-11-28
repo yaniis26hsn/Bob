@@ -1,0 +1,1116 @@
+BOB — DESKTOP AI ASSISTANT
+MASTER PRODUCT SPECIFICATION
+Complete Vision, Features, UX, Architecture, Privacy, and Development Roadmap
+
+Document purpose:
+This document is the comprehensive product specification for Bob. It consolidates the original desktop-assistant concept, the feature expansions, and ideas inspired by the similarly named CLI Bob project, while adapting them to Bob's desktop experience. It is intended to be a reference for development planning and for AI coding agents. It is not a demand to implement everything in one development task. Build incrementally according to the roadmap.
+
+============================================================
+1. PRODUCT SUMMARY
+============================================================
+
+Bob is a lightweight, always-accessible desktop AI assistant, initially designed for Windows. Its purpose is to provide fast, convenient, contextual AI help while a user is working on their computer—without needing to open a browser, navigate to an AI website, switch applications, or manage a large chatbot interface.
+
+Bob should feel like a small desktop utility integrated into the user's workflow, not a full AI website or a complex agent platform.
+
+Core value proposition:
+- AI help is always nearby.
+- Access is fast and requires very few actions.
+- Bob can answer quick questions and handle substantial tasks when needed.
+- It understands follow-up questions during temporary sessions.
+- It can use explicitly supplied context from text, clipboard, selected text, and screenshots.
+- Users can configure providers, models, response preferences, modes, and instructions.
+- Privacy and user control are core design principles.
+
+Product tagline / concept:
+“Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.”
+
+============================================================
+2. PRODUCT PHILOSOPHY
+============================================================
+
+2.1 Fast by default
+Bob should open quickly, be immediately ready for input, and minimize the number of clicks, steps, and interruptions.
+
+2.2 Concise by default—but complete
+Simple questions generally receive short direct answers. Concision must never compromise task completion. Translation, summaries, coding, rewriting, reports, detailed explanations, comparisons, analysis, and other tasks must be completed fully according to the user's request.
+
+2.3 Adaptive
+Bob adjusts the depth, format, and style of responses to the task, selected mode, user preferences, and instructions.
+
+2.4 Context-aware
+Bob understands relevant follow-ups and references to prior messages within the active temporary session. It should avoid blindly injecting irrelevant context.
+
+2.5 Temporary conversations by default
+Conversation history is temporary. New Chat or closing a session clears its temporary context. Hiding the widget preserves the active session. Persistent features such as Custom Instructions and Saved Answers must be clearly separate and user-controlled.
+
+2.6 Accessible
+The floating assistant button is the main entry point. Keyboard shortcuts are optional conveniences.
+
+2.7 Lightweight
+Avoid unnecessary background services, databases, heavy frameworks, complex abstractions, or resource-consuming features. Features should be activated only when needed.
+
+2.8 Privacy-first and transparent
+Clipboard access, screen capture, voice recording, persistent saves, and context use must be transparent and user-controlled. Do not silently capture or transmit content.
+
+2.9 Flexible AI provider and model choice
+Bob should avoid being locked into one AI provider. Its architecture should make it possible to configure several providers and select models without rewriting the interface or core application.
+
+============================================================
+3. TARGET USERS AND USE CASES
+============================================================
+
+Bob is useful for students, developers, office workers, and general desktop users.
+
+Typical use cases:
+- Ask a quick factual question.
+- Explain a technical concept.
+- Understand an error message.
+- Translate text.
+- Summarize content.
+- Rewrite or correct text.
+- Understand or generate code.
+- Ask questions about a selected passage.
+- Ask about copied text.
+- Ask about a screenshot, diagram, slide, or visible error.
+- Solve a problem or exercise.
+- Brainstorm ideas.
+- Get recommendations.
+- Ask follow-up questions.
+- Keep a useful answer pinned temporarily.
+- Save a particularly useful answer for later.
+- Switch to another model or provider when a task requires it.
+- Customize how Bob responds.
+
+============================================================
+4. DESKTOP ACCESS AND APPLICATION LIFECYCLE
+============================================================
+
+4.1 Floating assistant button
+Bob provides a small, recognizable floating desktop button:
+- Compact and unobtrusive.
+- Bob branding/icon.
+- Clickable.
+- Draggable when practical.
+- Position can be remembered in application settings.
+- Remains accessible above normal windows when appropriate.
+- Tooltip communicates that it opens Bob.
+- Avoid covering important content or interfering with normal desktop use.
+- Clicking opens the assistant widget.
+- The button should not require a keyboard shortcut to use.
+
+4.2 Widget visibility
+- Open: show the widget and focus the input.
+- Hide: hide the widget but keep Bob running and preserve active temporary session state.
+- Reopen: restore the active session and focus input.
+- Close session: clear temporary conversation data and start fresh next time.
+- Quit: fully terminate the application.
+
+The UI should clearly distinguish hiding the widget from ending a session.
+
+4.3 System tray
+Bob should have a system tray icon/menu with appropriate actions:
+- Open Bob.
+- New Chat.
+- Settings.
+- Quit.
+
+Bob may remain in the background while hidden. Quit must terminate the application.
+
+4.4 Global keyboard shortcut
+- Initial default may be Ctrl+Space, subject to conflict checks.
+- Works from other applications.
+- Opens or brings Bob forward.
+- Focuses the input.
+- Can be changed in settings.
+- Shortcut is optional; floating button remains primary access.
+
+4.5 Windows startup
+Optional “Start Bob with Windows” setting. Disabled by default unless user chooses otherwise. Startup should not create a disruptive full widget; Bob may start minimized/hidden.
+
+4.6 Window behavior
+- Compact floating window.
+- Appropriate foreground behavior.
+- Focus management.
+- Optional resize.
+- Reasonable screen-edge positioning.
+- Avoid unnecessary animations and delays.
+- Remember widget position/size if configured.
+- Gracefully handle multiple monitors and display changes where feasible.
+
+============================================================
+5. ASSISTANT WIDGET AND CHAT UX
+============================================================
+
+5.1 Design goals
+The widget should be compact, modern, readable, responsive, and easy to use. It should not look like a full-size ChatGPT clone.
+
+5.2 Header
+Possible controls:
+- Bob name/icon.
+- New Chat.
+- Session selector (when multiple temporary sessions are implemented).
+- Model/provider indicator or quick model selector.
+- Settings.
+- Hide/close control.
+
+5.3 Conversation area
+- User and assistant message display.
+- Markdown rendering.
+- Headings, lists, links, tables where useful.
+- Code blocks with syntax highlighting.
+- Code-copy button.
+- Loading/generation indicator.
+- Streaming response display.
+- Auto-scroll, with sensible behavior if user scrolls up.
+- Error states.
+- Optional action controls attached to assistant answers.
+- Compact display for short answers and scrollable space for longer answers.
+
+5.4 Input area
+- Text input.
+- Send button.
+- Enter-to-send.
+- Multiline input support (e.g., Shift+Enter for newline).
+- Focus input when widget opens.
+- Input should not lose contents accidentally.
+- Stop/cancel generation control while response is streaming.
+- Optional microphone control when voice is enabled.
+- Optional context attachment controls for clipboard, selected text, or screenshot.
+
+5.5 Message actions
+Assistant messages may include:
+- Copy entire answer.
+- Copy code blocks individually.
+- Retry/regenerate.
+- Pin temporarily.
+- Save answer (explicit persistent action).
+- Shorter.
+- Simpler.
+- More detailed.
+- Give an example.
+- Optional feedback action in a future version.
+
+5.6 Interaction quality
+- Clear states: idle, input, sending, streaming, completed, error, cancelled.
+- No duplicate sends from accidental repeated clicks.
+- Retry should preserve the original prompt and context.
+- Cancellation should stop generation where provider/API supports it.
+- Error messages should be actionable and understandable.
+
+============================================================
+6. TEMPORARY CONVERSATIONS AND SESSION MANAGEMENT
+============================================================
+
+6.1 Basic temporary session
+A session contains the current temporary messages and relevant context. It is not automatically written to permanent history.
+
+6.2 Hide versus end session
+Hide:
+- Widget disappears.
+- Bob continues running.
+- Current session remains.
+- Reopening restores the conversation.
+
+End/close session:
+- Temporary conversation and context are cleared.
+- Reopening starts a fresh session.
+
+New Chat:
+- Resets the active session immediately.
+- Clears its visible messages and context.
+
+6.3 Multiple temporary sessions
+Later, Bob may support multiple temporary sessions so different topics remain separated.
+
+Examples:
+- Rust learning.
+- Networking course.
+- Debugging.
+- Translation.
+- Project planning.
+
+Users may:
+- Create a session.
+- Switch sessions.
+- Give a session a temporary name/title.
+- Close/delete a session.
+- Start a new session.
+
+Each session has independent context. Sessions remain temporary and should be cleared when Bob exits completely unless the user explicitly chooses to preserve content through a separately designed feature. Session persistence across application restarts should not be enabled by default.
+
+6.4 Session titles
+Optional automatic titles can be generated from the first messages, or users can rename sessions. Titles should not require a complex model request; use a simple local heuristic initially if possible.
+
+============================================================
+7. CONTEXT MANAGEMENT
+============================================================
+
+7.1 Context content
+During an active session Bob may use:
+- Recent user messages.
+- Recent assistant answers.
+- Relevant details supplied earlier.
+- Explicitly attached text/context.
+- Relevant session summary, if needed.
+
+7.2 Context relevance
+Do not blindly include the full conversation in every request.
+- Prefer recent and relevant turns.
+- Understand follow-up references (“it”, “that”, “the second one”, “why?”).
+- Avoid mixing unrelated topics.
+- Use simple topic/relevance heuristics initially.
+- Preserve important facts when context is trimmed.
+- Ask for clarification if a reference is genuinely ambiguous.
+
+7.3 Limits
+Use practical limits:
+- Maximum message count.
+- Maximum context size/token estimate.
+- Maximum input size.
+- Maximum attachment/screenshot size, where applicable.
+
+7.4 Context reduction
+Start with a simple recent-message window. If necessary, introduce compact summaries to preserve important context while removing older turns. Summaries should be session-only and temporary.
+
+7.5 No initial vector memory
+Do not implement vector databases, embeddings, semantic retrieval, RAG, or complex memory infrastructure in the initial version. Only consider them if later evidence shows they solve a concrete Bob use case.
+
+7.6 Reset
+New Chat and session closure should reliably clear context. A visible clear/reset control may be included in session controls.
+
+============================================================
+8. AI PROVIDERS, MODELS, AND ARCHITECTURE
+============================================================
+
+8.1 Provider-independent AI service
+The AI layer should be separate from UI components and designed around a provider-independent interface.
+
+The UI should communicate with a centralized AI service. Provider/model selection and request handling should be encapsulated, so adding or changing a provider does not require redesigning the chat interface.
+
+8.2 Providers
+The application should aim to support configurable providers over time, potentially including:
+- Google Gemini.
+- OpenAI.
+- Anthropic Claude.
+- Groq.
+- DeepSeek.
+- Other compatible APIs/providers if practical.
+
+Do not claim every provider/model is supported until it has actually been implemented and tested.
+
+8.3 Initial provider strategy
+Implement one provider first to validate the product and core workflow. However, avoid hard-coding the entire application around that provider. Keep the architecture ready for additional providers.
+
+8.4 Model selection
+Users may configure:
+- Provider.
+- Model.
+- Default model.
+- Optional task-specific model preferences in a later version.
+
+Model names and availability can change; the UI should not assume a fixed permanent list unless the provider integration can verify it. A manual model identifier field may be useful for compatible providers.
+
+8.5 Switching model during a session
+Allow switching provider/model without necessarily resetting the temporary session. The conversation context may be sent to the newly selected model, subject to provider differences and user settings.
+
+8.6 Streaming
+Support streaming where available. Display partial response as it arrives. Support stop/cancel when feasible.
+
+8.7 Provider errors
+Handle:
+- Missing API key.
+- Invalid key.
+- Unauthorized access.
+- Rate limit.
+- Quota/billing restrictions.
+- Network failure.
+- Timeout.
+- Model unavailable.
+- Provider service outage.
+- Invalid request.
+- Unsupported feature.
+
+Provide clear error text and an appropriate recovery action, such as configure key, choose another model, retry, or wait.
+
+8.8 Provider abstraction scope
+Keep the interface simple. Avoid building a large plugin ecosystem or complex framework before the core needs it. Support differences in streaming, model capabilities, image input, and generation parameters through explicit capability handling rather than assumptions.
+
+============================================================
+9. PROVIDER AND API KEY MANAGEMENT
+============================================================
+
+9.1 Settings UI
+Settings should offer an AI providers area.
+
+Possible display:
+- Provider name.
+- Configuration status.
+- Add/edit/remove key.
+- Test connection.
+- Select default provider.
+- Select default model.
+
+9.2 Multiple credentials
+Users may configure more than one provider. Credentials should be securely stored and not exposed in logs, UI after entry, or application source code.
+
+9.3 Secure storage
+On Windows, prefer an appropriate secure credential mechanism such as Windows Credential Manager or a secure OS-backed storage solution. Avoid storing API keys as plain text unless unavoidable and clearly documented.
+
+9.4 Key validation
+A “Test connection” action should validate credentials when supported. It should return clear success or failure feedback.
+
+9.5 Missing key UX
+If the user selects a provider without credentials, Bob should clearly explain what is missing and provide a direct path to Settings.
+
+9.6 Provider/model defaults
+Allow a default provider/model. Optional quick-switch UI may show the current selection in the chat widget.
+
+============================================================
+10. RESPONSE STYLES, PERSONAS, AND CUSTOM INSTRUCTIONS
+============================================================
+
+10.1 Response style presets
+Provide user-selectable response styles:
+- Concise: direct and minimal for simple tasks.
+- Professional: neutral, organized, polished.
+- Friendly: conversational and approachable without excessive fluff.
+- Detailed: thorough explanations when appropriate.
+- Custom: user-defined style/instructions.
+
+These are preferences, not hard rules. A concise style must not shorten a complete requested output.
+
+10.2 Style selection
+Styles may be set globally in Settings and optionally changed from the widget. The currently active style should be visible when useful.
+
+10.3 Custom Instructions
+Allow persistent custom instructions distinct from temporary conversation context.
+
+Potential fields:
+- “What should Bob know about me?”
+- “How should Bob respond?”
+- Preferred language.
+- Preferred programming language.
+- Preferred explanation level.
+- Other user-defined preferences.
+
+Example:
+“I am a computer science student. When explaining programming, use practical examples and assume I understand basic programming.”
+
+Example:
+“Prefer short answers. Use TypeScript for examples unless I specify another language.”
+
+10.4 Custom instruction behavior
+- Persist until edited/deleted.
+- Apply to AI requests when relevant.
+- Do not inject irrelevant personal details into unrelated tasks.
+- User can clear or disable them.
+- Do not store sensitive personal information by default.
+- Keep Custom Instructions separate from temporary chat context.
+
+10.5 Persona implementation
+A persona is a system-level response preference, not a gimmick. Avoid overly restrictive roleplay styles that reduce answer quality. Additional playful personas may be optional, but professional/concise/friendly/detailed/custom should be prioritized.
+
+============================================================
+11. CODE MODE AND TASK MODES
+============================================================
+
+11.1 Code Mode
+Dedicated Code Mode for programming-focused requests.
+
+When active, prioritize:
+- Runnable code when requested.
+- Correct syntax and structure.
+- Minimal unnecessary prose.
+- Respecting requested language/framework.
+- Code blocks and syntax highlighting.
+- Copy-code controls.
+- Necessary assumptions and warnings.
+- Complete code when requested.
+- Explanations only to the extent useful or requested.
+
+Code Mode should not blindly return code when the user asks a conceptual programming question. It should interpret the actual request.
+
+11.2 Code Mode toggle
+An easily accessible toggle or mode selector may be available in the widget. The current mode should be visible. The user can switch it off or override it through their prompt.
+
+11.3 Task modes
+Optional quick modes:
+- Ask: general assistant.
+- Explain: explain selected text or a concept.
+- Translate: translate content.
+- Summarize: summarize content.
+- Rewrite: improve text.
+- Code: programming-focused assistance.
+- Solve: solve a problem/exercise.
+
+Modes should be shortcuts that guide the request, not rigid barriers. Normal free-form input always remains available.
+
+11.4 Quick actions
+Contextual actions:
+- Explain.
+- Translate.
+- Summarize.
+- Rewrite.
+- Correct grammar.
+- Fix code/error.
+- Ask about this.
+
+Actions can apply to selected text, clipboard text, attached text, or manually entered content. Present only actions relevant to the selected content when practical.
+
+============================================================
+12. ADAPTIVE ANSWERS AND ANSWER CONTROLS
+============================================================
+
+12.1 Adaptive response length
+Bob should decide answer length based on task and instructions:
+- Simple question → concise.
+- Concept explanation → enough detail and examples.
+- Technical task → precise and useful detail.
+- Translation → full translation.
+- Summary → appropriate summary.
+- Code request → requested implementation.
+- Writing request → complete deliverable.
+- Complex problem → structured explanation/steps.
+
+12.2 Answer controls
+After an answer, optional controls:
+- Shorter.
+- Simpler.
+- More detailed.
+- Give an example.
+
+These should reuse the relevant question/answer/session context and send an adjustment request without forcing the user to type it.
+
+12.3 Explanation level
+Optional global preference:
+- Beginner.
+- Intermediate.
+- Technical.
+- Expert.
+
+It influences explanations when relevant. It must not override explicit user instructions or distort exact tasks such as translation.
+
+12.4 Suggestions
+Bob may offer a small number of relevant follow-up suggestions (usually 1–3) after an answer.
+
+Examples after a Rust ownership explanation:
+- Show an example.
+- Explain borrowing.
+- Compare with C++.
+
+Suggestions should be optional, unobtrusive, and omitted when not useful.
+
+============================================================
+13. COMPUTER CONTEXT FEATURES
+============================================================
+
+13.1 Clipboard
+Clipboard support must be explicit and transparent:
+- User can ask Bob to use clipboard content.
+- Bob can offer a “Use clipboard” action.
+- Clipboard content may be inserted into the input or attached as context.
+- Quick Actions can operate on copied text.
+- Do not continuously monitor clipboard by default.
+- Do not automatically transmit copied content.
+- Show what content will be used when appropriate.
+
+13.2 Selected text / Ask Bob Anywhere
+Goal: select text in another app, invoke Bob, and bring that text into the assistant.
+
+Possible workflow:
+- User selects text.
+- User invokes Bob through button/shortcut or a dedicated selection workflow.
+- Bob receives the selected text.
+- User chooses a Quick Action or types a question.
+
+If OS integration makes selection capture unreliable, use a transparent fallback (for example, copy selection and invoke Bob), and clearly communicate what Bob will send.
+
+13.3 Screen understanding
+Explicit “Ask Bob about my screen” feature:
+- Capture the screen or a selected region, if feasible.
+- User may review the capture before sending.
+- User can cancel.
+- User asks a question about the image.
+
+Examples:
+- Explain a displayed error.
+- Understand a diagram.
+- Summarize a slide.
+- Explain a visible UI.
+- Help with an exercise.
+- Analyze visible code.
+
+Never continuously capture or silently transmit screen contents.
+
+13.4 Image/vision support
+When the selected provider/model supports image input, allow screenshots or user-provided images to be included. Clearly handle models/providers that do not support vision.
+
+============================================================
+14. VOICE INPUT
+============================================================
+
+Voice is optional and should not consume resources while inactive.
+
+Suggested workflow:
+1. User explicitly activates microphone.
+2. Recording starts and a clear recording indicator appears.
+3. Recording stops when user stops it or presses stop.
+4. Speech is transcribed.
+5. User may review/edit text.
+6. User sends the request normally.
+
+Privacy requirements:
+- Never record silently.
+- No always-listening behavior in the initial product.
+- Clearly indicate recording.
+- Handle microphone permissions.
+- Provide a fallback if speech recognition is unavailable.
+
+Voice output/TTS is not required initially; it may be considered separately in the future.
+
+============================================================
+15. PINNED ANSWERS AND SAVED ANSWERS
+============================================================
+
+15.1 Temporary pinning
+Pin an answer within the active session for quick reference while continuing to chat.
+
+Examples:
+- Follow a set of steps.
+- Study a definition.
+- Keep debugging instructions visible.
+
+Pinned answers are temporary and cleared with the session or when Bob exits, unless the user explicitly chooses a different behavior in settings.
+
+15.2 Saved Answers
+Separate from temporary sessions, users may explicitly save individual answers.
+
+Examples:
+- Explanation.
+- Command.
+- Code snippet.
+- Solution.
+- Translation.
+
+Saved Answers are persistent because the user intentionally saved them. Users should be able to:
+- Browse saved answers.
+- Search/filter (simple local search).
+- Copy.
+- Open/view.
+- Delete.
+- Optionally add a title or note.
+
+Do not save entire conversations by default. Saving requires an explicit action. Provide a clear deletion control.
+
+============================================================
+16. SETTINGS
+============================================================
+
+Settings should be introduced incrementally and remain simple.
+
+16.1 AI settings
+- Provider configuration.
+- API key management.
+- Test connection.
+- Model selection.
+- Default provider/model.
+- Supported model options, where available.
+
+16.2 Response settings
+- Response style preset.
+- Custom instructions.
+- Explanation level.
+- Default task mode, if desired.
+- Context limits.
+
+16.3 Appearance
+- Light/dark theme.
+- Widget size.
+- Floating button position.
+- Optional visual preferences.
+
+16.4 Behavior
+- Start with Windows.
+- Global shortcut.
+- Hide/close behavior.
+- Session lifecycle.
+- Optional model quick switch.
+
+16.5 Privacy
+- Clipboard access controls.
+- Screen-capture workflow.
+- Microphone access.
+- Temporary context/session management.
+- Saved Answers.
+- Clear current session.
+- Clear saved answers.
+
+Do not create a large settings system before the core assistant is functional.
+
+============================================================
+17. PRIVACY AND DATA HANDLING
+============================================================
+
+Privacy is a fundamental product requirement.
+
+- No permanent conversation history by default.
+- Temporary sessions are cleared when closed/reset.
+- Hiding preserves only the active temporary context.
+- Explicit Saved Answers are persistent and user-controlled.
+- Custom Instructions are persistent preferences and user-controlled.
+- Clipboard is not continuously monitored by default.
+- Clipboard content is not automatically transmitted without user action.
+- Screen capture is user-triggered; no continuous or silent capture.
+- Microphone recording is user-triggered and clearly indicated.
+- API keys are securely stored.
+- Avoid unnecessary telemetry or collection.
+- Do not log prompts, screenshots, clipboard contents, API keys, or other sensitive content unnecessarily.
+- Clearly communicate what context will be sent to the provider when appropriate.
+- Provide reset/clear controls.
+
+============================================================
+18. ERROR HANDLING, RESILIENCE, AND UX QUALITY
+============================================================
+
+Handle errors gracefully:
+- No internet/network failure.
+- Invalid API key.
+- Provider/model not configured.
+- Rate limit.
+- Quota/billing limitation.
+- Timeout.
+- Provider outage.
+- Unsupported model capability.
+- Failed clipboard read.
+- Failed screen capture.
+- Permission denied (microphone/screen).
+- Failed transcription.
+- Cancelled generation.
+
+Messages should be understandable, not raw stack traces. Provide retry, settings, alternative provider/model, or other recovery options where relevant.
+
+The application should:
+- Avoid crashes when a request fails.
+- Preserve input where possible.
+- Avoid duplicate requests.
+- Allow cancellation.
+- Maintain correct session state.
+- Handle app shutdown safely.
+- Recover from temporary network problems.
+
+============================================================
+19. PERFORMANCE AND LIGHTWEIGHT DESIGN
+============================================================
+
+Bob should minimize:
+- Startup time.
+- Idle CPU use.
+- Idle memory use.
+- Background work.
+- Unnecessary dependencies.
+- Unnecessary network requests.
+- UI lag.
+
+Optional capabilities (voice, screen capture, provider testing, etc.) should not run in the background while unused.
+
+Prioritize a fast local UI and asynchronous AI requests. Avoid blocking the desktop UI during generation.
+
+============================================================
+20. TECHNOLOGY DIRECTION
+============================================================
+
+Initial target:
+- Windows.
+
+Proposed stack:
+- Tauri.
+- React.
+- TypeScript.
+- Vite.
+- Rust for desktop integration and native capabilities.
+
+The application should keep a clean separation between:
+- Desktop shell and lifecycle.
+- UI components.
+- Session/context logic.
+- Provider-independent AI service.
+- Provider adapters.
+- Settings and secure credential storage.
+- Contextual computer-interaction features.
+- Optional voice/vision workflows.
+
+Avoid unnecessary:
+- Backend server.
+- Database for temporary chat.
+- Authentication system.
+- Vector database.
+- RAG pipeline.
+- Agent framework.
+- MCP integration.
+- Microservices.
+- Complex plugin infrastructure.
+
+A lightweight local persistence mechanism may be used for settings, Custom Instructions, and explicitly Saved Answers. Persistent storage must not accidentally become permanent chat history.
+
+Cross-platform support (Linux/macOS) may be considered after Windows experience is stable. Design sensibly but do not compromise the Windows-first delivery.
+
+============================================================
+21. WHAT BOB IS NOT
+============================================================
+
+Bob is not:
+- A full ChatGPT clone.
+- A permanent chat-history archive.
+- A social chatbot.
+- An autonomous agent platform.
+- A complex automation platform.
+- A giant application with dozens of visible controls.
+- A replacement for every AI tool.
+- An always-listening voice assistant.
+- A continuously screen-monitoring assistant.
+
+Bob's strength is accessibility, speed, context, useful computer-aware actions, flexibility, and simplicity.
+
+============================================================
+22. DEVELOPMENT ROADMAP — SEVEN MILESTONES
+============================================================
+
+Important implementation rule:
+Do not ask an AI coding agent to implement the entire product in one prompt. Each milestone should be scoped, implemented, tested, and reviewed before moving forward. Keep prompts focused on the current milestone and avoid introducing later-stage features prematurely.
+
+MILESTONE 1 — FOUNDATION AND DESKTOP ACCESS
+Goal: Build the reliable desktop shell.
+
+Implement:
+- Tauri + React + TypeScript + Vite setup.
+- Windows desktop build.
+- Bob branding/icon placeholders or initial assets.
+- Floating assistant button.
+- Basic button behavior.
+- Window/widget opening and hiding.
+- System tray.
+- Application lifecycle.
+- Basic positioning and foreground behavior.
+- Minimal, maintainable structure.
+
+Acceptance criteria:
+- Application launches.
+- Floating button is accessible.
+- Clicking button opens the widget/shell.
+- Tray menu can open Bob and quit.
+- Hide does not quit.
+- Quit terminates the app.
+- No unnecessary architecture/dependencies.
+
+MILESTONE 2 — ASSISTANT WIDGET AND UI
+Goal: Make the widget usable with mock responses.
+
+Implement:
+- Header.
+- Conversation view.
+- Input field.
+- Send button.
+- Enter-to-send and multiline behavior.
+- Mock responses.
+- Loading state.
+- Scroll behavior.
+- Markdown.
+- Syntax-highlighted code blocks.
+- Copy answer and copy-code actions.
+- New Chat.
+- Hide/close controls.
+- Responsive widget sizing.
+
+Acceptance criteria:
+- User can send a message and see a mock response.
+- UI handles short and long messages.
+- Copy works.
+- New Chat clears visible messages.
+- Hide/reopen behavior works as specified.
+- Input focus and keyboard interactions are reliable.
+
+MILESTONE 3 — AI INTEGRATION AND PROVIDER FOUNDATION
+Goal: Connect Bob to a real model while preparing for provider flexibility.
+
+Implement:
+- Centralized provider-independent AI interface.
+- First provider integration.
+- API key configuration foundation.
+- Request/response handling.
+- Streaming.
+- Cancellation where supported.
+- Error handling.
+- Retry.
+- Adaptive answer behavior.
+- Model/provider status in UI.
+- Secure credential storage approach.
+
+Acceptance criteria:
+- Real requests succeed with configured credentials.
+- Streaming appears progressively.
+- Failure states are understandable.
+- UI remains responsive.
+- API secrets are not exposed in logs or source code.
+- Provider integration is separated from UI.
+
+MILESTONE 4 — TEMPORARY CONTEXT AND SESSIONS
+Goal: Natural follow-up conversations without permanent chat history.
+
+Implement:
+- Session context.
+- Follow-up handling.
+- Context limits.
+- Recent-message strategy.
+- Simple relevance handling.
+- Hide preserves context.
+- New Chat clears context.
+- Close session clears context.
+- Multiple temporary sessions, if the single-session implementation is stable.
+- Session switching and optional temporary titles.
+
+Acceptance criteria:
+- Follow-up questions use appropriate context.
+- Unrelated questions do not inherit irrelevant context unnecessarily.
+- Context is limited.
+- Session lifecycle is correct.
+- Temporary sessions are not accidentally stored as permanent history.
+
+MILESTONE 5 — GLOBAL AND COMPUTER CONTEXT FEATURES
+Goal: Reduce copy/paste and allow Bob to help with on-screen material.
+
+Implement incrementally:
+- Global shortcut.
+- Clipboard read action.
+- “Use clipboard” flow.
+- Smart clipboard suggestion, without automatic transmission.
+- Quick Actions.
+- Selected-text workflow / Ask Bob Anywhere where feasible.
+- Screen capture and Ask Bob about my screen.
+- User review/cancel before screenshot is sent.
+- Permission/privacy controls.
+
+Quick Actions:
+Explain, Translate, Summarize, Rewrite, Correct, Fix code/error, Ask.
+
+Acceptance criteria:
+- Shortcut works and can be configured or safely handled.
+- Clipboard is accessed only through explicit user action or clearly configured behavior.
+- Selected text workflow is transparent and reliable or has a clear fallback.
+- Screenshot capture is explicitly initiated.
+- No silent continuous capture.
+
+MILESTONE 6 — ADVANCED FEATURES, SETTINGS, AND POLISH
+Goal: Add flexibility and advanced capabilities in controlled increments.
+
+Provider/model features:
+- Multi-provider architecture/adapters.
+- Additional providers (for example Gemini, OpenAI, Anthropic, Groq, DeepSeek, and compatible providers as feasible).
+- Multiple model selection.
+- Default provider/model.
+- Switching models during a temporary conversation.
+- Test connection.
+- Secure multi-provider credential management.
+
+Response customization:
+- Concise, Professional, Friendly, Detailed, Custom styles.
+- Custom Instructions.
+- Explanation level: Beginner, Intermediate, Technical, Expert.
+- Code Mode.
+- Task modes: Ask, Explain, Translate, Summarize, Rewrite, Code, Solve.
+- Adaptive answer controls: Shorter, Simpler, More detailed, Give an example.
+- Contextual follow-up suggestions.
+
+Session/content features:
+- Multiple temporary sessions if not already completed.
+- Temporary answer pinning.
+- Explicit Saved Answers with browse/copy/delete.
+- Simple local search of saved answers, if useful.
+
+Optional voice:
+- Explicit microphone activation.
+- Recording indicator.
+- Speech-to-text.
+- Review/edit transcript before sending.
+- Permissions and error handling.
+
+Settings:
+- Provider/API key/model.
+- Response style.
+- Custom Instructions.
+- Explanation level.
+- Code Mode default.
+- Shortcut.
+- Theme.
+- Widget size/position.
+- Startup behavior.
+- Context/session limits.
+- Clipboard/screen/microphone privacy controls.
+- Saved Answers management.
+
+Polish:
+- Focus/window behavior.
+- UX consistency.
+- Error states.
+- Performance.
+- Keyboard accessibility.
+- Testing.
+
+Acceptance criteria:
+- Preferences persist appropriately.
+- Persistent preferences are separate from temporary chat context.
+- Provider/model switching works without unnecessary session loss.
+- Optional features do not consume resources while inactive.
+- Saved Answers require explicit user action.
+- UI remains uncluttered.
+
+MILESTONE 7 — TESTING, OPTIMIZATION, AND RELEASE
+Goal: Produce a stable Windows release.
+
+Test:
+- Application launch and shutdown.
+- Floating button.
+- Tray menu.
+- Hide/reopen.
+- Session reset/closure.
+- New Chat.
+- Multiple sessions.
+- AI request and streaming.
+- Cancel/retry.
+- Provider/model switching.
+- Missing/invalid keys.
+- Network errors.
+- Context handling.
+- Quick Actions.
+- Clipboard.
+- Selected text.
+- Screen capture.
+- Saved Answers.
+- Custom Instructions.
+- Settings persistence.
+- Voice, if implemented.
+- Startup behavior.
+- Multi-monitor/window positioning.
+
+Perform:
+- Bug fixing.
+- Performance review.
+- Dependency review.
+- Secure-storage review.
+- Build verification.
+- Windows packaging.
+- Release documentation.
+- Installation and upgrade checks.
+
+============================================================
+23. FEATURE PRIORITY GUIDE
+============================================================
+
+CORE / FIRST WORKING VERSION
+- Windows desktop shell.
+- Floating button.
+- Tray.
+- Mini assistant widget.
+- Input/output.
+- AI integration.
+- Streaming if practical.
+- Copy/retry.
+- New Chat.
+- Temporary context.
+- Hide versus close session.
+- Basic provider/key configuration.
+- Robust error handling.
+- Lightweight architecture.
+
+HIGH PRIORITY AFTER CORE
+- Provider-independent architecture.
+- Multiple providers and model selection.
+- Global shortcut.
+- Code Mode.
+- Response styles.
+- Custom Instructions.
+- Quick Actions.
+- Clipboard workflow.
+- Context relevance.
+- Secure key storage.
+- Settings.
+
+NEXT / ADVANCED
+- Selected-text workflow.
+- Screen understanding.
+- Multiple temporary sessions.
+- Adaptive answer controls.
+- Explanation level.
+- Follow-up suggestions.
+- Temporary pinning.
+- Saved Answers.
+- Model switching during sessions.
+
+OPTIONAL / LATER
+- Voice input.
+- Cross-platform release.
+- More provider/model integrations.
+- Additional visual customization.
+- More advanced context summarization if justified.
+
+Priority is a guide, not permission to overcomplicate early milestones. Implement a feature only when the current stage is stable and the feature's dependencies are ready.
+
+============================================================
+24. NON-GOALS AND GUARDRAILS
+============================================================
+
+- Do not implement all features in a single coding-agent task.
+- Do not overengineer the AI provider abstraction.
+- Do not introduce permanent conversation history by default.
+- Do not store clipboard or screenshot data silently.
+- Do not build RAG/vector memory initially.
+- Do not add an agent framework or MCP just because they are fashionable.
+- Do not create a backend server unless a concrete product need emerges.
+- Do not add complex automation in the first product.
+- Do not clutter the widget with every setting or feature.
+- Do not make response styles or modes prevent the user from making ordinary requests.
+- Do not sacrifice complete task output for the “concise” preference.
+- Do not leave API keys in source code, logs, or plain text unnecessarily.
+- Do not add a feature without considering privacy, resource use, UX, dependencies, and maintainability.
+
+============================================================
+25. FINAL PRODUCT EXPERIENCE
+============================================================
+
+Bob quietly remains available on the desktop.
+
+The user clicks the floating button or uses an optional shortcut. A compact assistant appears and is ready to receive input.
+
+The user can:
+- Ask a quick question.
+- Follow up naturally.
+- Switch model/provider when needed.
+- Activate Code Mode.
+- Select a response style or task mode.
+- Use Quick Actions on text.
+- Ask about copied text.
+- Ask about selected text from another application.
+- Intentionally capture and ask about the screen.
+- Use voice when enabled.
+- Pin an answer temporarily.
+- Save an answer intentionally.
+- Customize Bob's instructions and preferences.
+
+Bob answers in a way appropriate to the task. The user can copy, retry, adjust the answer, or continue the conversation. They can hide Bob and return later without losing the current temporary session. When they end the session or quit, temporary conversation content is cleared according to the privacy design.
+
+Bob should remain:
+- Fast.
+- Lightweight.
+- Contextual.
+- Flexible.
+- Unobtrusive.
+- User-controlled.
+- Privacy-conscious.
+- Simple to use.
+
+FINAL VISION:
+Bob is not another application that the user has to remember to open. It is a small, dependable AI assistant that is always within reach—ready to help with whatever the user is doing on their computer.
+
+============================================================
+END OF MASTER SPECIFICATION
+============================================================
