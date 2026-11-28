@@ -20,11 +20,12 @@ Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
 ## 📌 Project status
 
-> **🚧 Pre-alpha — specification phase.**
-> The original command-line prototype has been removed. This repository currently
-> contains the **product specification**, the **engineering build plan**, and the
-> **brand assets**. The desktop application itself is being built from scratch,
-> milestone by milestone.
+> **🚧 Pre-alpha — Milestone 1 (desktop shell) in progress.**
+> The original command-line prototype has been removed. The desktop application
+> is being built from scratch, milestone by milestone. The initial Tauri + React
+> shell — floating button, widget frame, system tray, and app lifecycle — is
+> scaffolded under [`desktop/`](desktop/). The chat UI and AI integration follow
+> in later milestones.
 
 Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
 assistant**: a small floating button opens a compact chat widget so you can get
@@ -164,24 +165,24 @@ acceptance criteria per milestone.
 
 ## 💻 Development
 
-> The desktop app has **not been scaffolded yet** (Milestone 1). These are the
-> intended commands once `desktop/` exists.
+> The desktop shell lives in [`desktop/`](desktop/). The chat UI, AI integration,
+> and the remaining milestones are still in progress.
 
 ### Prerequisites
 - [Rust](https://www.rust-lang.org/tools/install) (stable)
 - [Node.js](https://nodejs.org/) 18+ and npm
 - [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (WebView2, MSVC build tools)
 
-### Planned layout
+### Layout
 ```
 Bob/
   assets/     brand assets
   Fe/         product specifications
   plan/       engineering build plan
-  desktop/    Tauri + React desktop application   <-- to be created
+  desktop/    Tauri + React desktop application
 ```
 
-### Intended workflow
+### Workflow
 ```bash
 cd desktop
 npm install          # install frontend dependencies
