@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useAiStore } from "../stores/ai";
 import { useChatStore } from "../stores/chat";
+import { useUiStore } from "../stores/ui";
 import MessageBubble from "./MessageBubble";
 
 const SUGGESTIONS = [
@@ -12,6 +14,8 @@ const SUGGESTIONS = [
 export default function MessageList() {
   const messages = useChatStore((state) => state.messages);
   const send = useChatStore((state) => state.send);
+  const status = useAiStore((state) => state.status);
+  const openSettings = useUiStore((state) => state.openSettings);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
@@ -32,23 +36,35 @@ export default function MessageList() {
   }, [messages]);
 
   if (messages.length === 0) {
+    const needsKey = Boolean(status && !status.configured);
+
     return (
       <div className="message-list empty">
         <div className="empty-state">
           <img src="/bob-logo.png" alt="" draggable={false} />
           <h1>Hi, I'm Bob</h1>
           <p>Your always-nearby AI assistant. What can I help with?</p>
-          <div className="suggestions">
-            {SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => void send(suggestion)}
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
+          {needsKey ? (
+            <button
+              type="button"
+              className="connect-hint"
+              onClick={openSettings}
+            >
+              Connect Gemini to start chatting
+            </button>
+          ) : (
+            <div className="suggestions">
+              {SUGGESTIONS.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => void send(suggestion)}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );

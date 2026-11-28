@@ -1,0 +1,100 @@
+use std::sync::Arc;
+
+use crate::ai::error::AiError;
+use crate::ai::provider::{AiProvider, ChatRequest};
+use crate::ai::{build_system_prompt, Cancellation, SystemPromptOptions};
+
+/// Provider-independent entry point for chat requests.
+///
+/// The UI layer only ever sees this type (through Tauri commands); it never
+/// knows which SDK or vendor is behind the provider. Request assembly — the
+/// system prompt, and later conversation context — lives here so providers stay
+/// thin adapters.
+pub struct AiService<P: AiProvider> {
+    provider: P,
+}
+
+impl<P: AiProvider> AiService<P> {
+    pub fn new(provider: P) -> Self {
+        Self { provider }
+    }
+
+    pub fn model(&self) -> &str {
+        self.provider.model()
+    }
+
+    /// Streams a single-turn reply. Cancellation is checked by the provider
+    /// while it waits on the network, so Stop feels immediate.
+    pub async fn stream(
+        &self,
+        prompt: String,
+        cancellation: Arc<Cancellation>,
+        on_token: &mut (dyn FnMut(String) + Send),
+    ) -> Result<(), AiError> {
+        let request = ChatRequest {
+            prompt,
+            system: build_system_prompt(&SystemPromptOptions::default()),
+        };
+
+        self.provider
+            .stream_chat(request, cancellation, on_token)
+            .await
+    }
+
+    pub async fn test_connection(&self) -> Result<(), AiError> {
+        self.provider.test_connection().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct EchoProvider;
+
+    impl AiProvider for EchoProvider {
+        fn id(&self) -> &'static str {
+            "echo"
+        }
+
+        fn model(&self) -> &str {
+            "echo-1"
+        }
+
+        async fn stream_chat(
+            &self,
+            request: ChatRequest,
+            _cancellation: Arc<Cancellation>,
+            on_token: &mut (dyn FnMut(String) + Send),
+        ) -> Result<(), AiError> {
+            assert!(request.system.contains("You are Bob"));
+            on_token(request.prompt);
+            Ok(())
+        }
+
+        async fn test_connection(&self) -> Result<(), AiError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn service_exposes_the_provider_model() {
+        let service = AiService::new(EchoProvider);
+        assert_eq!(service.model(), "echo-1");
+    }
+
+    #[tokio::test]
+    async fn service_builds_the_system_prompt_before_streaming() {
+        let service = AiService::new(EchoProvider);
+        let mut tokens = Vec::new();
+        service
+            .stream(
+                "hello".to_string(),
+                Arc::new(Cancellation::default()),
+                &mut |text| tokens.push(text),
+            )
+            .await
+            .unwrap();
+        assert_eq!(tokens, vec!["hello".to_string()]);
+    }
+}

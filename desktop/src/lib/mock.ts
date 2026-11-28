@@ -1,7 +1,6 @@
 /**
- * Mock streaming service used until the real AI integration lands in
- * Milestone 3. It emits a canned Markdown reply token by token so the chat UI
- * can be developed and tested end to end.
+ * Offline mock stream. Used when the frontend runs in a plain browser
+ * (`vite dev` without Tauri), so the chat UI stays testable without a key.
  */
 
 export interface MockStream {

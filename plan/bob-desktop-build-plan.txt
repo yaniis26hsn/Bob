@@ -286,7 +286,7 @@ STATUS LOG
 ----------
   M1 — Foundation & desktop access ....... IMPLEMENTED (compiles; runtime check pending)
   M2 — Assistant widget & UI ............. IMPLEMENTED (compiles; runtime check pending)
-  M3 — AI integration .................... NOT STARTED
+  M3 - AI integration .................... IMPLEMENTED (compiles; real-key check pending)
   M4 — Temporary context & sessions ...... NOT STARTED
   M5 — Global & computer context ......... NOT STARTED
   M6 — Advanced features & settings ...... NOT STARTED
@@ -394,6 +394,23 @@ Acceptance:
   [ ] UI stays responsive during generation.
   [ ] Secrets never exposed in logs/source/frontend.
   [ ] Provider integration fully separated from UI.
+
+Implementation notes (done in code, pending runtime verification):
+  - src-tauri/src/ai/{mod,provider,service,gemini,error}.rs: provider-independent
+    AiProvider trait, AiService request/system-prompt assembly, friendly
+    AiError mapping, cancellation registry.
+  - Gemini adapter uses genai 0.7 with native-tls (Schannel on Windows); the
+    API key lives only inside the Rust client's auth resolver.
+  - Streaming uses a Tauri Channel; ai_cancel flips a per-generation flag and
+    dropping the stream aborts the HTTP request.
+  - Keys: Windows Credential Manager via keyring (service "bob", account
+    "gemini"). Never written to config, logged, or returned to the frontend.
+  - UI: Settings has save/remove/test; header chip shows provider, model, and
+    connected state; missing-key errors link to Settings; retry reuses the
+    original prompt; Stop cancels mid-stream.
+  - Default model is the rolling alias "gemini-flash-latest" (centralized in
+    ai/mod.rs) so model rotations don't break the app.
+  - Plain `vite dev` (outside Tauri) still falls back to the mock stream.
 
 
 --------------------------------------------------------------------------------

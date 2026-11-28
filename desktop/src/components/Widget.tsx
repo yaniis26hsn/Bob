@@ -8,21 +8,27 @@ import MessageList from "./MessageList";
 import SettingsModal from "./SettingsModal";
 import { applyTheme, getInitialTheme, type Theme } from "../lib/theme";
 import { isTauri } from "../lib/tauri";
+import { useAiStore } from "../stores/ai";
 import { useChatStore } from "../stores/chat";
+import { useUiStore } from "../stores/ui";
 
 export default function Widget() {
   const composerRef = useRef<ComposerHandle>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
   const newChat = useChatStore((state) => state.newChat);
-
-  // Mirror modal state for the focus handler without re-subscribing.
-  const settingsOpenRef = useRef(settingsOpen);
-  settingsOpenRef.current = settingsOpen;
+  const settingsOpen = useUiStore((state) => state.settingsOpen);
+  const openSettings = useUiStore((state) => state.openSettings);
+  const closeSettings = useUiStore((state) => state.closeSettings);
+  const refreshAiStatus = useAiStore((state) => state.refresh);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // Load provider/key status once so the header and empty state are accurate.
+  useEffect(() => {
+    void refreshAiStatus();
+  }, [refreshAiStatus]);
 
   const handleNewChat = useCallback(() => {
     newChat();
@@ -48,7 +54,9 @@ export default function Widget() {
     // Refocus the input whenever the widget window gains focus.
     getCurrentWindow()
       .onFocusChanged(({ payload }) => {
-        if (payload && !settingsOpenRef.current) composerRef.current?.focus();
+        if (payload && !useUiStore.getState().settingsOpen) {
+          composerRef.current?.focus();
+        }
       })
       .then((stop) => {
         if (active) cleanups.push(stop);
@@ -63,7 +71,7 @@ export default function Widget() {
 
     track(
       listen("bob://open-settings", () => {
-        setSettingsOpen(true);
+        openSettings();
       }),
     );
 
@@ -71,7 +79,7 @@ export default function Widget() {
       active = false;
       cleanups.forEach((stop) => stop());
     };
-  }, [handleNewChat]);
+  }, [handleNewChat, openSettings]);
 
   const toggleTheme = () => {
     setTheme((current) => (current === "dark" ? "light" : "dark"));
@@ -83,7 +91,6 @@ export default function Widget() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onNewChat={handleNewChat}
-        onOpenSettings={() => setSettingsOpen(true)}
       />
       <MessageList />
       <Composer ref={composerRef} />
@@ -92,7 +99,7 @@ export default function Widget() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onClose={() => {
-          setSettingsOpen(false);
+          closeSettings();
           composerRef.current?.focus();
         }}
       />

@@ -1,13 +1,21 @@
 import { create } from "zustand";
 
-import { streamMockResponse } from "../lib/mock";
-import type { ChatMessage } from "../types/chat";
+import {
+  MISSING_API_KEY_ERROR,
+  streamChat,
+  type AiErrorPayload,
+} from "../lib/ai";
+import type { ChatMessage, MessageStatus } from "../types/chat";
+import { useAiStore } from "./ai";
 
 let sequence = 0;
-const nextId = () => `m_${Date.now().toString(36)}_${sequence++}`;
+const nextId = (prefix: string) =>
+  `${prefix}_${Date.now().toString(36)}_${sequence++}`;
 
 interface CancellationToken {
+  id: string;
   cancelled: boolean;
+  cancel?: () => void;
 }
 
 interface ChatState {
@@ -24,49 +32,84 @@ export const useChatStore = create<ChatState>((set, get) => {
   // never interfere with a newer one.
   let activeToken: CancellationToken | null = null;
 
+  const isCurrent = (token: CancellationToken) => activeToken === token;
+
   const finish = (
     id: string,
     token: CancellationToken,
-    status: ChatMessage["status"],
-    error?: string,
+    status: MessageStatus,
   ) => {
-    const isCurrent = activeToken === token;
-    if (isCurrent) activeToken = null;
+    if (!isCurrent(token)) return;
+    activeToken = null;
     set((state) => ({
-      isGenerating: isCurrent ? false : state.isGenerating,
+      isGenerating: false,
       messages: state.messages.map((message) =>
-        message.id === id ? { ...message, status, error } : message,
+        message.id === id
+          ? { ...message, status, error: undefined }
+          : message,
       ),
     }));
   };
 
-  const run = async (
+  const fail = (
     id: string,
-    prompt: string,
     token: CancellationToken,
+    error: AiErrorPayload,
   ) => {
-    try {
-      await streamMockResponse(prompt, {
-        isCancelled: () => token.cancelled,
-        onToken: (chunk) => {
-          set((state) => ({
-            messages: state.messages.map((message) =>
-              message.id === id
-                ? { ...message, content: message.content + chunk }
-                : message,
-            ),
-          }));
-        },
-      });
-      finish(id, token, token.cancelled ? "cancelled" : "complete");
-    } catch (error) {
-      finish(
-        id,
-        token,
-        "error",
-        error instanceof Error ? error.message : String(error),
-      );
+    if (!isCurrent(token)) return;
+    activeToken = null;
+    set((state) => ({
+      isGenerating: false,
+      messages: state.messages.map((message) =>
+        message.id === id ? { ...message, status: "error", error } : message,
+      ),
+    }));
+
+    // Key problems may mean the stored key changed outside Bob; resync the
+    // header so it doesn't keep claiming the provider is connected.
+    if (
+      error.code === "missing_api_key" ||
+      error.code === "invalid_api_key" ||
+      error.code === "key_store_error"
+    ) {
+      void useAiStore.getState().refresh();
     }
+  };
+
+  const run = (id: string, prompt: string, token: CancellationToken) => {
+    const handle = streamChat(prompt, token.id, {
+      onDelta: (text) => {
+        if (!isCurrent(token)) return;
+        set((state) => ({
+          messages: state.messages.map((message) =>
+            message.id === id
+              ? { ...message, content: message.content + text }
+              : message,
+          ),
+        }));
+      },
+      onDone: (stopped) => {
+        finish(
+          id,
+          token,
+          stopped || token.cancelled ? "cancelled" : "complete",
+        );
+      },
+      onError: (error) => {
+        fail(id, token, error);
+      },
+    });
+    token.cancel = handle.cancel;
+  };
+
+  const createToken = (): CancellationToken => ({
+    id: nextId("g"),
+    cancelled: false,
+  });
+
+  const missingKey = () => {
+    const status = useAiStore.getState().status;
+    return Boolean(status && !status.configured);
   };
 
   return {
@@ -78,18 +121,32 @@ export const useChatStore = create<ChatState>((set, get) => {
       // Guard against duplicate sends from rapid clicks / Enter spam.
       if (!prompt || get().isGenerating) return;
 
-      const token: CancellationToken = { cancelled: false };
-      activeToken = token;
-
       const user: ChatMessage = {
-        id: nextId(),
+        id: nextId("m"),
         role: "user",
         content: prompt,
         createdAt: Date.now(),
         status: "complete",
       };
+
+      if (missingKey()) {
+        const assistant: ChatMessage = {
+          id: nextId("m"),
+          role: "assistant",
+          content: "",
+          createdAt: Date.now(),
+          status: "error",
+          error: MISSING_API_KEY_ERROR,
+        };
+        set((state) => ({ messages: [...state.messages, user, assistant] }));
+        return;
+      }
+
+      const token = createToken();
+      activeToken = token;
+
       const assistant: ChatMessage = {
-        id: nextId(),
+        id: nextId("m"),
         role: "assistant",
         content: "",
         createdAt: Date.now(),
@@ -101,12 +158,14 @@ export const useChatStore = create<ChatState>((set, get) => {
         isGenerating: true,
       }));
 
-      await run(assistant.id, prompt, token);
+      run(assistant.id, prompt, token);
     },
 
     cancel: () => {
-      if (activeToken) {
-        activeToken.cancelled = true;
+      const token = activeToken;
+      if (token) {
+        token.cancelled = true;
+        token.cancel?.();
         activeToken = null;
       }
       set((state) => ({
@@ -129,7 +188,22 @@ export const useChatStore = create<ChatState>((set, get) => {
       const prompt = messages[index - 1];
       if (prompt.role !== "user") return;
 
-      const token: CancellationToken = { cancelled: false };
+      if (missingKey()) {
+        set((state) => ({
+          messages: state.messages.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  status: "error",
+                  error: MISSING_API_KEY_ERROR,
+                }
+              : message,
+          ),
+        }));
+        return;
+      }
+
+      const token = createToken();
       activeToken = token;
 
       set((state) => ({
@@ -141,12 +215,14 @@ export const useChatStore = create<ChatState>((set, get) => {
         ),
       }));
 
-      await run(assistantId, prompt.content, token);
+      run(assistantId, prompt.content, token);
     },
 
     newChat: () => {
-      if (activeToken) {
-        activeToken.cancelled = true;
+      const token = activeToken;
+      if (token) {
+        token.cancelled = true;
+        token.cancel?.();
         activeToken = null;
       }
       set({ messages: [], isGenerating: false });

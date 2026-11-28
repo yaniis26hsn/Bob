@@ -1,7 +1,9 @@
 import { useState } from "react";
 
 import { copyText } from "../lib/clipboard";
+import { useAiStore } from "../stores/ai";
 import { useChatStore } from "../stores/chat";
+import { useUiStore } from "../stores/ui";
 import type { ChatMessage } from "../types/chat";
 import Markdown from "./Markdown";
 import TypingDots from "./TypingDots";
@@ -25,7 +27,10 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
       />
       <div className="bubble assistant-bubble">
         {message.status === "error" ? (
-          <ErrorState message={message} />
+          <>
+            {message.content && <Markdown content={message.content} />}
+            <ErrorState message={message} />
+          </>
         ) : (
           <>
             {message.content ? (
@@ -48,13 +53,30 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
 
 function ErrorState({ message }: { message: ChatMessage }) {
   const retry = useChatStore((state) => state.retry);
+  const openSettings = useUiStore((state) => state.openSettings);
+  const configured = useAiStore((state) => state.status?.configured ?? false);
+  const action = message.error?.action ?? "retry";
 
   return (
     <div className="message-error">
-      <p>{message.error ?? "Something went wrong."}</p>
-      <button type="button" onClick={() => void retry(message.id)}>
-        Retry
-      </button>
+      <p>{message.error?.message ?? "Something went wrong."}</p>
+      {action === "open_settings" ? (
+        <>
+          <button type="button" onClick={openSettings}>
+            Open Settings
+          </button>
+          {/* Once a key is configured, the user can retry without retyping. */}
+          {configured && (
+            <button type="button" onClick={() => void retry(message.id)}>
+              Retry
+            </button>
+          )}
+        </>
+      ) : action === "retry" ? (
+        <button type="button" onClick={() => void retry(message.id)}>
+          Retry
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,126 @@
+use std::sync::Arc;
+use std::time::Duration;
+
+use futures_util::StreamExt;
+use genai::adapter::AdapterKind;
+use genai::chat::{ChatOptions, ChatRequest as ProviderChatRequest, ChatStreamEvent};
+use genai::resolver::AuthData;
+
+use crate::ai::error::AiError;
+use crate::ai::provider::{AiProvider, ChatRequest};
+use crate::ai::Cancellation;
+
+/// Generous but bounded waits so a dead connection can't hang the widget.
+const HEADER_TIMEOUT: Duration = Duration::from_secs(30);
+const READ_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Gemini adapter backed by `genai`.
+///
+/// The key is captured by the client's auth resolver and never leaves this
+/// struct: it is not serialized, logged, or returned to the frontend.
+pub struct GeminiProvider {
+    client: genai::Client,
+    model: String,
+}
+
+impl GeminiProvider {
+    pub fn new(api_key: String, model: impl Into<String>) -> Result<Self, AiError> {
+        let key = Arc::new(api_key);
+        let client = genai::Client::builder()
+            .with_adapter_kind(AdapterKind::Gemini)
+            .with_auth_resolver_fn(move |_model_iden| {
+                Ok(Some(AuthData::from_single(key.as_str())))
+            })
+            .build()
+            .map_err(|_| AiError::setup_failure())?;
+
+        Ok(Self {
+            client,
+            model: model.into(),
+        })
+    }
+
+    fn stream_options() -> ChatOptions {
+        ChatOptions::default()
+            .with_stream_header_timeout(HEADER_TIMEOUT)
+            .with_stream_read_timeout(READ_TIMEOUT)
+    }
+}
+
+impl AiProvider for GeminiProvider {
+    fn id(&self) -> &'static str {
+        "gemini"
+    }
+
+    fn model(&self) -> &str {
+        &self.model
+    }
+
+    async fn stream_chat(
+        &self,
+        request: ChatRequest,
+        cancellation: Arc<Cancellation>,
+        on_token: &mut (dyn FnMut(String) + Send),
+    ) -> Result<(), AiError> {
+        let chat_request =
+            ProviderChatRequest::from_user(request.prompt).with_system(request.system);
+
+        let options = Self::stream_options();
+        // Also race the connection phase, so Stop works before the first token.
+        let response = tokio::select! {
+            biased;
+            _ = cancellation.cancelled() => return Err(AiError::cancelled()),
+            response = self.client.exec_chat_stream(
+                self.model.as_str(),
+                chat_request,
+                Some(&options),
+            ) => response.map_err(|error| AiError::from_genai(&error))?,
+        };
+
+        let mut stream = response.stream;
+
+        // Select on cancellation so Stop responds immediately, even while the
+        // model is still "thinking" and no token has arrived yet. Dropping the
+        // stream cancels the underlying HTTP request.
+        loop {
+            tokio::select! {
+                biased;
+                _ = cancellation.cancelled() => return Err(AiError::cancelled()),
+                event = stream.next() => {
+                    match event {
+                        Some(Ok(ChatStreamEvent::Chunk(chunk))) => {
+                            if !chunk.content.is_empty() {
+                                on_token(chunk.content);
+                            }
+                        }
+                        Some(Ok(ChatStreamEvent::End(_))) | None => return Ok(()),
+                        Some(Ok(_)) => {}
+                        Some(Err(error)) => {
+                            if cancellation.is_cancelled() {
+                                return Err(AiError::cancelled());
+                            }
+                            return Err(AiError::from_genai(&error));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    async fn test_connection(&self) -> Result<(), AiError> {
+        let options = ChatOptions::default()
+            .with_max_tokens(16)
+            .with_stream_header_timeout(HEADER_TIMEOUT)
+            .with_stream_read_timeout(READ_TIMEOUT);
+
+        self.client
+            .exec_chat(
+                self.model.as_str(),
+                ProviderChatRequest::from_user("Reply with the single word: OK"),
+                Some(&options),
+            )
+            .await
+            .map(|_| ())
+            .map_err(|error| AiError::from_genai(&error))
+    }
+}

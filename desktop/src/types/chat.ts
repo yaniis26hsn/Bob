@@ -1,3 +1,5 @@
+import type { AiErrorPayload } from "./ai";
+
 export type Role = "user" | "assistant";
 
 export type MessageStatus = "streaming" | "complete" | "error" | "cancelled";
@@ -8,5 +10,5 @@ export interface ChatMessage {
   content: string;
   createdAt: number;
   status: MessageStatus;
-  error?: string;
+  error?: AiErrorPayload;
 }

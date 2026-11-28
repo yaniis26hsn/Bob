@@ -136,6 +136,10 @@ body.is-button-window #root {
 }
 
 .model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 500;
   color: var(--muted);
@@ -147,6 +151,32 @@ body.is-button-window #root {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.model-chip:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--muted);
+}
+
+.model-chip.is-on .status-dot {
+  background: #4ade80;
+}
+
+.model-chip.is-off .status-dot {
+  background: var(--danger);
+}
+
+.model-chip.is-pending .status-dot {
+  background: var(--muted);
 }
 
 .header-actions {
@@ -502,6 +532,10 @@ body.is-button-window #root {
   background: rgba(255, 107, 107, 0.1);
 }
 
+.message-error button + button {
+  margin-left: 6px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Empty state                                                         */
 /* ------------------------------------------------------------------ */
@@ -555,6 +589,23 @@ body.is-button-window #root {
 .suggestions button:hover {
   border-color: var(--accent);
   background: var(--panel-3);
+}
+
+.connect-hint {
+  margin-top: 16px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-hint:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
 }
 
 /* ------------------------------------------------------------------ */
@@ -727,6 +778,150 @@ body.is-button-window #root {
   font-size: 12.5px;
   line-height: 1.5;
   margin: 0;
+}
+
+/* --- Provider / API key ------------------------------------------- */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section h3 {
+  font-size: 13.5px;
+  margin: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--panel-3);
+}
+
+.status-pill.ok {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.4);
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.status-pill.off {
+  color: var(--danger);
+  border-color: rgba(255, 107, 107, 0.4);
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.provider-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.provider-line .setting-desc {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.key-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.text-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--accent);
+}
+
+.text-input:disabled {
+  opacity: 0.6;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.pill.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.pill.primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pill:disabled:hover {
+  border-color: var(--border);
+}
+
+.hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.settings-feedback {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.settings-feedback.ok {
+  color: #4ade80;
+}
+
+.settings-feedback.error {
+  color: var(--danger);
 }
 
 /* ------------------------------------------------------------------ */

@@ -20,13 +20,14 @@ Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
 ## 📌 Project status
 
-> **🚧 Pre-alpha — Milestone 2 (chat UI) in progress.**
+> **🚧 Pre-alpha — Milestone 3 (AI integration) implemented.**
 > The original command-line prototype has been removed. The desktop application
 > is being built from scratch, milestone by milestone. The Tauri + React shell
-> (floating button, widget, system tray, lifecycle) and the full chat UI —
-> Markdown, syntax-highlighted code, streamed mock responses, and message
-> actions — are in place under [`desktop/`](desktop/). Real AI integration
-> follows in Milestone 3.
+> (floating button, widget, system tray, lifecycle) and the full chat UI are in
+> place under [`desktop/`](desktop/), now backed by real streamed Gemini
+> responses through a provider-independent Rust layer. API keys are stored in
+> Windows Credential Manager. Runtime verification with a live key is the
+> remaining step before Milestone 4.
 
 Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
 assistant**: a small floating button opens a compact chat widget so you can get
@@ -121,7 +122,7 @@ flexibility, and simplicity.**
 | Desktop shell | **Tauri v2** (Windows-first, small binaries) |
 | Frontend | **React + TypeScript + Vite** |
 | State | **Zustand** |
-| Markdown | **react-markdown** + **remark-gfm**, **Shiki** highlighting |
+| Markdown | **react-markdown** + **remark-gfm**, **highlight.js** |
 | Native / backend | **Rust** |
 | AI client | **genai** (unified multi-provider client) |
 | Secure keys | **keyring** (Windows Credential Manager) |
@@ -147,7 +148,8 @@ All design and planning lives in the repo:
 ## 🗺 Roadmap
 
 Bob is built incrementally. Each milestone is scoped, implemented, tested, and
-reviewed before the next begins.
+reviewed before the next begins. Milestones 1–3 are implemented in code; runtime
+verification of the desktop shell and live Gemini requests is in progress.
 
 | # | Milestone | Goal |
 |---|---|---|
@@ -166,9 +168,9 @@ acceptance criteria per milestone.
 
 ## 💻 Development
 
-> The desktop app lives in [`desktop/`](desktop/). The chat UI is in place and
-> currently streams **mock** responses; real AI integration and the remaining
-> milestones are still in progress.
+> The desktop app lives in [`desktop/`](desktop/). Set a Gemini API key in
+> Settings to chat with the real model. When the frontend runs in a plain
+> browser (`vite dev` without Tauri), it falls back to a mock stream.
 
 ### Prerequisites
 - [Rust](https://www.rust-lang.org/tools/install) (stable)
@@ -191,6 +193,14 @@ npm install          # install frontend dependencies
 npm run tauri dev    # run the desktop app in development
 npm run tauri build  # produce a Windows release build
 ```
+
+### Connecting Gemini
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Open Bob → **Settings**, paste the key, and choose **Save key**.
+3. Use **Test connection** to verify the key, model, and network path.
+
+The key is written to Windows Credential Manager and is never shown again, logged,
+or sent to the frontend.
 
 ---
 
