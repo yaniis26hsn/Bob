@@ -1,172 +1,205 @@
 <div align="center">
 
-<img src="assets/bob-logo.png" alt="Bob logo — a sponge flashing an OK sign" width="320">
+<img src="assets/bob-logo.png" alt="Bob logo — a sponge flashing an OK sign" width="300">
 
 # 🧿 Bob
 
-**Your AI CLI companion — one prompt, any provider.**
+**Your always-nearby desktop AI assistant.**
 
-Ask questions, generate code, or get pirate-flavored answers straight from your terminal. Powered by the unified [genai](https://crates.io/crates/genai) client.
+Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
-[Build](#-installation) · [Quick start](#-quick-start) · [Usage](#-usage) · [Configuration](#-configuration)
+[![Status](https://img.shields.io/badge/status-pre--alpha-orange)](#-project-status)
+[![Platform](https://img.shields.io/badge/platform-Windows-blue)](#-technology)
+[![Stack](https://img.shields.io/badge/stack-Tauri%20·%20React%20·%20Rust-1f6feb)](#-technology)
+
+[Features](#-features) · [Tech](#-technology) · [Docs](#-documentation) · [Roadmap](#-roadmap) · [Development](#-development)
 
 </div>
 
 ---
 
+## 📌 Project status
+
+> **🚧 Pre-alpha — specification phase.**
+> The original command-line prototype has been removed. This repository currently
+> contains the **product specification**, the **engineering build plan**, and the
+> **brand assets**. The desktop application itself is being built from scratch,
+> milestone by milestone.
+
+Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
+assistant**: a small floating button opens a compact chat widget so you can get
+fast, contextual AI help without opening a browser or switching applications.
+
+---
+
 ## ✨ Features
 
-- **One binary, many models** — switch between Gemini, OpenAI, Groq, Anthropic & DeepSeek via `--model`.
-- **Personas on tap** — four built-in tones: `professional`, `concise`, `friendly`, `pirate`. Ahoy!
-- **Code mode** — `--code` tells the model to hand you runnable source instead of prose.
-- **Zero `.env` hassle** — keys live in `~/.config/bob/Keys.env`, managed by a `set-api` subcommand.
-- **Cross-platform releases** — GitHub Actions builds Linux, macOS & Windows binaries on tag push.
-- **A little bit of style** — colored banner, progress line, and a clean boxed response.
+Bob is designed to be small, fast, and unobtrusive — not another full chatbot
+website. Planned capabilities:
+
+### Fast desktop access
+- **Floating assistant button** — small, draggable, always within reach.
+- **Compact widget** — opens instantly and focuses the input.
+- **System tray** — Open, New Chat, Settings, Quit.
+- **Optional global shortcut** (default `Ctrl+Space`) to summon Bob from any app.
+- **Optional "Start with Windows"**, launched minimized/hidden.
+- **Hide ≠ quit** — hide the widget but keep the active session alive.
+
+### A real assistant, not a toy
+- **Streaming responses** with stop/cancel and retry.
+- **Markdown** rendering, **syntax-highlighted code blocks**, and copy buttons.
+- **Temporary sessions** with natural follow-ups.
+- **Adaptive answer length** — concise for quick questions, complete for real tasks.
+
+### Multiple providers and models
+- Configurable providers: **Gemini, OpenAI, Anthropic, Groq, DeepSeek**, and other
+  compatible APIs over time.
+- Select a **default model**, and switch provider/model when a task needs it.
+- **Provider-independent architecture** so the UI never depends on one vendor.
+
+### Response control
+- **Response styles**: Concise, Professional, Friendly, Detailed, Custom.
+- **Custom Instructions** ("what should Bob know about me / how should it respond").
+- **Explanation level**: Beginner, Intermediate, Technical, Expert.
+- **Code Mode** and **task modes** (Ask, Explain, Translate, Summarize, Rewrite,
+  Code, Solve).
+- **Adaptive answer controls**: Shorter, Simpler, More detailed, Give an example.
+- Optional **follow-up suggestions**.
+
+### Computer context — explicit and transparent
+- **Clipboard** ("Use clipboard") with no silent monitoring.
+- **Selected text / "Ask Bob Anywhere"** from other applications.
+- **Screen understanding** ("Ask Bob about my screen") with review-before-send.
+- **Vision** support when the selected model supports image input.
+
+### Optional voice
+- Explicit microphone activation, visible recording indicator, speech-to-text,
+  and review/edit before sending. No always-listening behavior.
+
+### Content you control
+- **Temporary pinning** of answers within a session.
+- **Saved Answers** — explicitly save, browse, search, copy, and delete.
+- **Persistent settings** kept separate from temporary conversation context.
 
 ---
 
-## 📦 Installation
+## 🔐 Privacy by design
 
-### From source
+Privacy is a core product requirement, not an afterthought:
 
-```bash
-git clone https://github.com/AourfiIdir/Bob.git
-cd Bob
-cargo install --path .
-```
-
-This installs `bob` into `~/.cargo/bin` — run it from anywhere.
-
-### From GitHub Releases
-
-Grab the zip for your platform from the [Releases](https://github.com/AourfiIdir/Bob/releases) page, unzip, and put it on your `PATH`.
+- **No permanent conversation history by default.**
+- Temporary sessions are cleared on **New Chat / close / quit**.
+- **Hiding** preserves only the active temporary context.
+- Only **Saved Answers** and **Custom Instructions** persist — and only when you choose.
+- **Clipboard is never monitored** continuously or transmitted automatically.
+- **Screen capture and microphone** are user-triggered and clearly indicated.
+- **API keys** live in secure OS storage (Windows Credential Manager), never in logs,
+  the UI, or source code.
+- No unnecessary telemetry.
 
 ---
 
-## 🚀 Quick start
+## 🧱 What Bob is not
 
-```bash
-bob "What is the capital of Japan?"
+- ❌ A full ChatGPT clone
+- ❌ A permanent chat-history archive
+- ❌ An autonomous agent platform
+- ❌ An always-listening or always-screen-watching assistant
+- ❌ A backend service with RAG, vector memory, or an agent framework
 
-bob "Explain dependency injection" --tone concise
-
-bob "Write a fibonacci function in Rust" --code
-
-bob "Tell me a joke" --tone pirate
-```
-
-![example output]
+Bob's strength is **accessibility, speed, context, useful computer-aware actions,
+flexibility, and simplicity.**
 
 ---
 
-## 🛠 Usage
+## 🛠 Technology
 
-```
-Usage: bob [OPTIONS] [PROMPT] [COMMAND]
-```
-
-| Argument | Description |
+| Layer | Choice |
 |---|---|
-| `PROMPT` | The question to ask the AI. |
+| Desktop shell | **Tauri v2** (Windows-first, small binaries) |
+| Frontend | **React + TypeScript + Vite** |
+| State | **Zustand** |
+| Markdown | **react-markdown** + **remark-gfm**, **Shiki** highlighting |
+| Native / backend | **Rust** |
+| AI client | **genai** (unified multi-provider client) |
+| Secure keys | **keyring** (Windows Credential Manager) |
 
-| Option | Description |
+**Architecture** keeps a clean separation between the desktop shell/lifecycle, the
+UI, session/context logic, the provider-independent AI service, provider adapters,
+secure storage, and contextual computer features.
+
+---
+
+## 📚 Documentation
+
+All design and planning lives in the repo:
+
+| Document | Purpose |
 |---|---|
-| `-t, --tone <TONE>` | Persona: `professional`, `concise`, `friendly`, `pirate` |
-| `-c, --code` | Request runnable source code as output |
-| `-m, --model <MODEL>` | Model to use (default: `gemini-3.6-flash`) |
-| `-h, --help` | Show help |
-| `-V, --version` | Show version |
+| [`Fe/v3=theWholeCoctall=.txt`](Fe/v3=theWholeCoctall=.txt) | **Master product specification** — the source of truth |
+| [`plan/bob-desktop-build-plan.txt`](plan/bob-desktop-build-plan.txt) | Engineering build plan — milestones, tasks, acceptance criteria |
+| [`Fe/`](Fe/) | Earlier conception drafts (historical) |
 
 ---
 
-## 🔑 Configuration
+## 🗺 Roadmap
 
-Before your first request, store an API key for the provider you want to use:
+Bob is built incrementally. Each milestone is scoped, implemented, tested, and
+reviewed before the next begins.
 
-```bash
-bob set-api gemini AIza...YourKeyHere
-bob set-api openai sk-...
-bob set-api groq gsk_...
-bob set-api anthropic sk-ant-...
-bob set-api deepseek sk-...
-```
+| # | Milestone | Goal |
+|---|---|---|
+| 1 | **Foundation & desktop access** | Tauri/React shell, floating button, tray, lifecycle |
+| 2 | **Widget & UI** | Chat UI, Markdown/code, copy actions (mock responses) |
+| 3 | **AI integration** | Provider-independent layer, first provider, streaming, secure keys |
+| 4 | **Temporary context & sessions** | Follow-ups, context limits, session lifecycle |
+| 5 | **Global & computer context** | Shortcut, clipboard, quick actions, selected text, screen capture |
+| 6 | **Advanced features & settings** | Multi-provider, styles, custom instructions, saved answers, voice |
+| 7 | **Testing, optimization & release** | Full test matrix, performance, Windows packaging |
 
-Keys are stored in:
-
-```
-~/.config/bob/Keys.env
-```
-
-> 🛡️ **Security:** keys stay on your machine, in your user config — never committed to the repo, never sent anywhere except the provider you chose.
-
-Want to switch provider at runtime? Use `--model` with any model that provider serves, e.g. `bob --model gpt-4o-mini "hello"`.
+See the [build plan](plan/bob-desktop-build-plan.txt) for detailed tasks and
+acceptance criteria per milestone.
 
 ---
 
-## 📝 Examples
+## 💻 Development
 
+> The desktop app has **not been scaffolded yet** (Milestone 1). These are the
+> intended commands once `desktop/` exists.
+
+### Prerequisites
+- [Rust](https://www.rust-lang.org/tools/install) (stable)
+- [Node.js](https://nodejs.org/) 18+ and npm
+- [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (WebView2, MSVC build tools)
+
+### Planned layout
+```
+Bob/
+  assets/     brand assets
+  Fe/         product specifications
+  plan/       engineering build plan
+  desktop/    Tauri + React desktop application   <-- to be created
+```
+
+### Intended workflow
 ```bash
-# Ask a question
-bob "What's the difference between Serde and serde_json?"
-
-# Get a short, punchy answer
-bob "Explain REST vs gRPC" --tone concise
-
-# Generate code
-bob "A rust function that reads a CSV file" --code
-
-# Have a bit of fun
-bob "Describe your day today" --tone pirate
-
-# Pick a different provider/model
-bob -m gpt-4o-mini "Write a limerick about Rust"
+cd desktop
+npm install          # install frontend dependencies
+npm run tauri dev    # run the desktop app in development
+npm run tauri build  # produce a Windows release build
 ```
-
----
-
-## 🧱 How it works
-
-1. `bob` parses your prompt + flags.
-2. Assembled system instructions (from tone & code mode) and your prompt into a `ChatRequest`.
-3. `genai` resolves the model to a provider, pulls the API key from `~/.config/bob/Keys.env`, and streams the request.
-4. The response is printed, boxed, and colored.
-
-```
-  BOB · your AI CLI companion
-  model: gemini-3.6-flash
-  ──────────────────────────────────────────────
-  tone [pirate]
-
-  → Sending "..." to "gemini-3.6-flash" ...
-
-  ── Response ──
-
-  Ahoy! Ye be askin' for a joke... 🏴‍☠️
-```
-
----
-
-## 🔨 Development
-
-```bash
-cargo run -- "hello"                 # run locally
-cargo build --release                # production binary → target/release/bob
-cargo test                           # run the test suite
-```
-
-### Releasing a new version
-
-The project includes a GitHub Actions workflow (`.github/workflows/release.yml`) that builds a release binary for Linux, macOS, and Windows whenever a `v*` tag is pushed:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-A draft of this release — with binaries attached — lands in the **Releases** section. Release notes are generated automatically.
 
 ---
 
 ## ❤️ Built with
 
-- [Rust](https://www.rust-lang.org/) · [clap](https://crates.io/crates/clap) · [tokio](https://crates.io/crates/tokio) · [genai](https://crates.io/crates/genai) · [anyhow](https://crates.io/crates/anyhow) · [colored](https://crates.io/crates/colored)
+[Tauri](https://tauri.app/) · [React](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Vite](https://vitejs.dev/) · [Rust](https://www.rust-lang.org/) · [genai](https://crates.io/crates/genai)
+
+---
+
+<div align="center">
+
+**Bob is not another app you have to remember to open.**
+It's a small, dependable assistant that is always within reach.
+
+</div>
