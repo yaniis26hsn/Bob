@@ -1,10 +1,21 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
-import type { AiErrorPayload, AiStatus, AiStreamEvent } from "../types/ai";
+import type {
+  AiErrorPayload,
+  AiStatus,
+  AiStreamEvent,
+  ProviderInfo,
+  SessionInfo,
+} from "../types/ai";
 import { streamMockResponse } from "./mock";
 import { isTauri } from "./tauri";
 
-export type { AiErrorPayload, AiStatus } from "../types/ai";
+export type {
+  AiErrorPayload,
+  AiStatus,
+  ProviderInfo,
+  SessionInfo,
+} from "../types/ai";
 
 export interface ChatStreamHandlers {
   onStarted?: (model: string) => void;
@@ -17,12 +28,29 @@ export interface ChatStreamHandle {
   cancel: () => void;
 }
 
+export interface ChatStreamOptions {
+  provider: string;
+  prompt: string;
+  generationId: string;
+  /** Retries reuse the prompt already stored in the session. */
+  retry?: boolean;
+}
+
 /** Shared copy for the most common recovery path. */
 export const MISSING_API_KEY_ERROR: AiErrorPayload = {
   code: "missing_api_key",
-  message: "Add your Gemini API key in Settings to start chatting.",
+  message: "Add your API key in Settings to start chatting.",
   action: "open_settings",
 };
+
+const MOCK_PROVIDERS: ProviderInfo[] = [
+  {
+    id: "mock",
+    label: "Mock provider",
+    model: "mock-stream",
+    keyUrl: "",
+  },
+];
 
 const MOCK_STATUS: AiStatus = {
   provider: "mock",
@@ -30,6 +58,8 @@ const MOCK_STATUS: AiStatus = {
   model: "mock-stream",
   configured: true,
 };
+
+const MOCK_SESSION: SessionInfo = { turns: 0, contextTurns: 0 };
 
 /** Normalizes anything an invoke/channel throws into a displayable error. */
 export function normalizeAiError(value: unknown): AiErrorPayload {
@@ -49,29 +79,47 @@ export function normalizeAiError(value: unknown): AiErrorPayload {
     message:
       typeof value === "string" && value
         ? value
-        : "Something went wrong while talking to Gemini. Try again.",
+        : "Something went wrong while contacting the AI provider. Try again.",
     action: "retry",
   };
 }
 
-export async function getAiStatus(): Promise<AiStatus> {
-  if (!isTauri()) return MOCK_STATUS;
-  return invoke<AiStatus>("ai_get_status");
+export async function listProviders(): Promise<ProviderInfo[]> {
+  if (!isTauri()) return MOCK_PROVIDERS;
+  return invoke<ProviderInfo[]>("ai_list_providers");
 }
 
-export async function setApiKey(key: string): Promise<AiStatus> {
+export async function getAiStatus(provider: string): Promise<AiStatus> {
   if (!isTauri()) return MOCK_STATUS;
-  return invoke<AiStatus>("ai_set_api_key", { key });
+  return invoke<AiStatus>("ai_get_status", { provider });
 }
 
-export async function clearApiKey(): Promise<AiStatus> {
+export async function setApiKey(
+  provider: string,
+  key: string,
+): Promise<AiStatus> {
   if (!isTauri()) return MOCK_STATUS;
-  return invoke<AiStatus>("ai_clear_api_key");
+  return invoke<AiStatus>("ai_set_api_key", { provider, key });
 }
 
-export async function testConnection(): Promise<void> {
+export async function clearApiKey(provider: string): Promise<AiStatus> {
+  if (!isTauri()) return MOCK_STATUS;
+  return invoke<AiStatus>("ai_clear_api_key", { provider });
+}
+
+export async function testConnection(provider: string): Promise<void> {
   if (!isTauri()) return;
-  await invoke("ai_test_connection");
+  await invoke("ai_test_connection", { provider });
+}
+
+export async function getSessionInfo(): Promise<SessionInfo> {
+  if (!isTauri()) return MOCK_SESSION;
+  return invoke<SessionInfo>("session_info");
+}
+
+export async function clearSession(): Promise<void> {
+  if (!isTauri()) return;
+  await invoke("session_clear");
 }
 
 /**
@@ -82,10 +130,11 @@ export async function testConnection(): Promise<void> {
  * mock stream keeps the UI usable.
  */
 export function streamChat(
-  prompt: string,
-  generationId: string,
+  options: ChatStreamOptions,
   handlers: ChatStreamHandlers,
 ): ChatStreamHandle {
+  const { provider, prompt, generationId, retry = false } = options;
+
   if (!isTauri()) {
     let cancelled = false;
     void streamMockResponse(prompt, {
@@ -120,9 +169,11 @@ export function streamChat(
     }
   };
 
-  void invoke("ai_stream", { request: { generationId, prompt }, channel }).catch(
-    (error) => handlers.onError(normalizeAiError(error)),
-  );
+  void invoke("ai_stream", {
+    provider,
+    request: { generationId, prompt, retry },
+    channel,
+  }).catch((error) => handlers.onError(normalizeAiError(error)));
 
   return {
     cancel: () => {

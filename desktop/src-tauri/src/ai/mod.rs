@@ -1,7 +1,9 @@
+pub mod catalog;
 pub mod error;
-pub mod gemini;
+pub mod genai_provider;
 pub mod provider;
 pub mod service;
+pub mod session;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,36 +12,20 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
 
+pub use catalog::ProviderInfo;
 pub use error::{AiError, AiErrorCode};
-pub use gemini::GeminiProvider;
+pub use genai_provider::GenAiProvider;
 pub use provider::AiProvider;
 pub use service::AiService;
-
-/// Only Gemini ships in Milestone 3. The rest of the app talks to the provider
-/// abstraction, so more adapters can be added without touching the UI.
-pub const PROVIDER_ID: &str = "gemini";
-pub const PROVIDER_LABEL: &str = "Google Gemini";
-/// Google's rolling stable alias, so the app keeps working as models rotate.
-pub const DEFAULT_MODEL: &str = "gemini-flash-latest";
+pub use session::{SessionInfo, SessionState};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiStatus {
-    pub provider: &'static str,
-    pub provider_label: &'static str,
-    pub model: &'static str,
+    pub provider: String,
+    pub provider_label: String,
+    pub model: String,
     pub configured: bool,
-}
-
-impl AiStatus {
-    pub fn current(configured: bool) -> Self {
-        Self {
-            provider: PROVIDER_ID,
-            provider_label: PROVIDER_LABEL,
-            model: DEFAULT_MODEL,
-            configured,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -47,6 +33,10 @@ impl AiStatus {
 pub struct AiStreamRequest {
     pub generation_id: String,
     pub prompt: String,
+    /// Retries reuse the prompt already stored in the session instead of
+    /// appending it again.
+    #[serde(default)]
+    pub retry: bool,
 }
 
 /// Events sent to the UI over a Tauri channel.

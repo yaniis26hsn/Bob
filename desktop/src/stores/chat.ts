@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import {
+  clearSession,
   MISSING_API_KEY_ERROR,
   streamChat,
   type AiErrorPayload,
@@ -49,6 +50,8 @@ export const useChatStore = create<ChatState>((set, get) => {
           : message,
       ),
     }));
+    // The context now includes this exchange; keep Settings' count honest.
+    void useAiStore.getState().refreshSession();
   };
 
   const fail = (
@@ -64,6 +67,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         message.id === id ? { ...message, status: "error", error } : message,
       ),
     }));
+    void useAiStore.getState().refreshSession();
 
     // Key problems may mean the stored key changed outside Bob; resync the
     // header so it doesn't keep claiming the provider is connected.
@@ -76,29 +80,42 @@ export const useChatStore = create<ChatState>((set, get) => {
     }
   };
 
-  const run = (id: string, prompt: string, token: CancellationToken) => {
-    const handle = streamChat(prompt, token.id, {
-      onDelta: (text) => {
-        if (!isCurrent(token)) return;
-        set((state) => ({
-          messages: state.messages.map((message) =>
-            message.id === id
-              ? { ...message, content: message.content + text }
-              : message,
-          ),
-        }));
+  const run = (
+    id: string,
+    prompt: string,
+    token: CancellationToken,
+    retry: boolean,
+  ) => {
+    const handle = streamChat(
+      {
+        provider: useAiStore.getState().provider,
+        prompt,
+        generationId: token.id,
+        retry,
       },
-      onDone: (stopped) => {
-        finish(
-          id,
-          token,
-          stopped || token.cancelled ? "cancelled" : "complete",
-        );
+      {
+        onDelta: (text) => {
+          if (!isCurrent(token)) return;
+          set((state) => ({
+            messages: state.messages.map((message) =>
+              message.id === id
+                ? { ...message, content: message.content + text }
+                : message,
+            ),
+          }));
+        },
+        onDone: (stopped) => {
+          finish(
+            id,
+            token,
+            stopped || token.cancelled ? "cancelled" : "complete",
+          );
+        },
+        onError: (error) => {
+          fail(id, token, error);
+        },
       },
-      onError: (error) => {
-        fail(id, token, error);
-      },
-    });
+    );
     token.cancel = handle.cancel;
   };
 
@@ -110,6 +127,16 @@ export const useChatStore = create<ChatState>((set, get) => {
   const missingKey = () => {
     const status = useAiStore.getState().status;
     return Boolean(status && !status.configured);
+  };
+
+  const resetSession = () => {
+    void clearSession()
+      .catch(() => {
+        // The Rust side may already be gone; the UI still resets.
+      })
+      .finally(() => {
+        void useAiStore.getState().refreshSession();
+      });
   };
 
   return {
@@ -158,7 +185,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         isGenerating: true,
       }));
 
-      run(assistant.id, prompt, token);
+      run(assistant.id, prompt, token, false);
     },
 
     cancel: () => {
@@ -176,6 +203,8 @@ export const useChatStore = create<ChatState>((set, get) => {
             : message,
         ),
       }));
+      // A stopped answer is still stored as partial context.
+      void useAiStore.getState().refreshSession();
     },
 
     retry: async (assistantId) => {
@@ -215,7 +244,9 @@ export const useChatStore = create<ChatState>((set, get) => {
         ),
       }));
 
-      run(assistantId, prompt.content, token);
+      // Rust already holds the prompt for this turn; re-sending it would
+      // duplicate it in the context.
+      run(assistantId, prompt.content, token, true);
     },
 
     newChat: () => {
@@ -226,6 +257,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         activeToken = null;
       }
       set({ messages: [], isGenerating: false });
+      resetSession();
     },
   };
 });

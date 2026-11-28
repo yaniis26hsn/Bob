@@ -50,7 +50,7 @@ export default function MessageList() {
               className="connect-hint"
               onClick={openSettings}
             >
-              Connect Gemini to start chatting
+              Connect your AI provider to start chatting
             </button>
           ) : (
             <div className="suggestions">
@@ -80,8 +80,12 @@ export default function MessageList() {
   return (
     <div className="message-list-wrap">
       <div className="message-list" ref={scrollRef} onScroll={onScroll}>
-        {messages.map((message) => (
-          <MessageBubble key={message.id} message={message} />
+        {messages.map((message, index) => (
+          <MessageBubble
+            key={message.id}
+            message={message}
+            isLast={index === messages.length - 1}
+          />
         ))}
       </div>
       {showJump && (

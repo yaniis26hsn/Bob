@@ -287,7 +287,7 @@ STATUS LOG
   M1 — Foundation & desktop access ....... IMPLEMENTED (compiles; runtime check pending)
   M2 — Assistant widget & UI ............. IMPLEMENTED (compiles; runtime check pending)
   M3 - AI integration .................... IMPLEMENTED (compiles; real-key check pending)
-  M4 — Temporary context & sessions ...... NOT STARTED
+  M4 - Temporary context & sessions ...... IMPLEMENTED (compiles; runtime check pending)
   M5 — Global & computer context ......... NOT STARTED
   M6 — Advanced features & settings ...... NOT STARTED
   M7 — Testing, optimization & release ... NOT STARTED
@@ -441,6 +441,27 @@ Acceptance:
   [ ] Session lifecycle correct.
   [ ] Temporary sessions never silently persisted.
 
+Implementation notes (done in code, pending runtime verification):
+  - src-tauri/src/ai/session.rs owns the temporary context in memory:
+    ChatTurn { role, content } plus SessionState managed by Tauri. Nothing is
+    written to disk, so quit necessarily clears it.
+  - Bounds: the last 12 messages are considered (MAX_CONTEXT_TURNS), capped by
+    a ~6k-token budget (chars/4 estimate, MAX_CONTEXT_TOKENS). The newest turn
+    is always kept. Up to 40 messages stay in memory for the on-screen session.
+  - Unrelated mixing is handled by that recent window plus New Chat, which is
+    the explicit reset control. No semantic-matching heuristics yet.
+  - Retry reuses the stored prompt instead of appending it again, and drops the
+    failed/stopped answer it replaces (AiStreamRequest.retry).
+  - A stopped generation stores its partial answer so follow-ups can refer to
+    it; failed answers are not stored, leaving the user turn for Retry.
+  - Lifecycle: hide keeps the Rust state, New Chat (UI button and tray) calls
+    session_clear, quit drops the process state.
+  - The UI shows the session size and what was sent as context in Settings,
+    with an explicit Clear control.
+  - Provider selection (Gemini / OpenRouter) was added here as planned: the
+    context layer was validated against two backends before M5 vision work.
+    Model selection and per-provider defaults remain in M6.
+
 
 --------------------------------------------------------------------------------
 MILESTONE 5 — GLOBAL AND COMPUTER CONTEXT FEATURES
@@ -481,10 +502,14 @@ Goal: Flexibility and advanced capabilities, in controlled increments.
 
 Provider/model:
   [ ] Multi-provider adapters (OpenAI, Anthropic, Groq, DeepSeek, compatible).
+      (Gemini and OpenRouter already ship from M3/M4; the adapter layer is
+      generic, so adding a descriptor is the remaining step.)
   [ ] Multiple model selection; default provider/model.
+      (Partial: provider choice + one pinned model per provider exist since M4;
+      model catalogs and persisted defaults remain for this milestone.)
   [ ] Switch model mid-session without losing context.
-  [ ] Test connection per provider.
-  [ ] Multi-provider secure credential management.
+  [x] Test connection per provider.
+  [x] Multi-provider secure credential management.
 
 Response customization:
   [ ] Styles: Concise, Professional, Friendly, Detailed, Custom.

@@ -55,7 +55,7 @@ impl AiError {
     pub fn missing_api_key() -> Self {
         Self::new(
             AiErrorCode::MissingApiKey,
-            "Add your Gemini API key in Settings to start chatting.",
+            "Add your API key in Settings to start chatting.",
             Some(AiErrorAction::OpenSettings),
         )
     }
@@ -63,7 +63,7 @@ impl AiError {
     pub fn invalid_api_key() -> Self {
         Self::new(
             AiErrorCode::InvalidApiKey,
-            "Gemini rejected this API key. Check it in Settings.",
+            "The provider rejected this API key. Check it in Settings.",
             Some(AiErrorAction::OpenSettings),
         )
     }
@@ -71,7 +71,7 @@ impl AiError {
     pub fn unauthorized() -> Self {
         Self::new(
             AiErrorCode::Unauthorized,
-            "This API key can't use the selected model. Check your key and Gemini plan.",
+            "This API key can't use the selected model. Check your key and your plan.",
             Some(AiErrorAction::OpenSettings),
         )
     }
@@ -87,7 +87,7 @@ impl AiError {
     pub fn quota_exceeded() -> Self {
         Self::new(
             AiErrorCode::QuotaExceeded,
-            "Your Gemini quota is used up. Check your plan and billing.",
+            "Your quota is used up. Check your plan and billing.",
             Some(AiErrorAction::OpenSettings),
         )
     }
@@ -95,7 +95,7 @@ impl AiError {
     pub fn network_error() -> Self {
         Self::new(
             AiErrorCode::NetworkError,
-            "Couldn't reach Gemini. Check your internet connection and try again.",
+            "Couldn't reach the AI provider. Check your internet connection and try again.",
             Some(AiErrorAction::Retry),
         )
     }
@@ -103,7 +103,7 @@ impl AiError {
     pub fn timeout() -> Self {
         Self::new(
             AiErrorCode::Timeout,
-            "Gemini took too long to respond. Try again.",
+            "The AI provider took too long to respond. Try again.",
             Some(AiErrorAction::Retry),
         )
     }
@@ -119,7 +119,7 @@ impl AiError {
     pub fn provider_outage() -> Self {
         Self::new(
             AiErrorCode::ProviderOutage,
-            "Gemini is temporarily unavailable. Try again in a moment.",
+            "The AI provider is temporarily unavailable. Try again in a moment.",
             Some(AiErrorAction::Retry),
         )
     }
@@ -143,7 +143,7 @@ impl AiError {
     pub fn unknown() -> Self {
         Self::new(
             AiErrorCode::Unknown,
-            "Something went wrong while talking to Gemini. Try again.",
+            "Something went wrong while contacting the AI provider. Try again.",
             Some(AiErrorAction::Retry),
         )
     }
@@ -151,7 +151,7 @@ impl AiError {
     pub fn setup_failure() -> Self {
         Self::new(
             AiErrorCode::Unknown,
-            "Bob couldn't set up the Gemini client. Restart Bob and try again.",
+            "Bob couldn't set up the AI client. Restart Bob and try again.",
             None,
         )
     }
@@ -161,7 +161,7 @@ impl AiError {
     pub fn from_genai(error: &genai::Error) -> Self {
         if let Some(status) = error.status() {
             return match status.as_u16() {
-                400 | 422 => Self::invalid_request("Gemini couldn't process that request. Try rephrasing it."),
+                400 | 422 => Self::invalid_request("The provider couldn't process that request. Try rephrasing it."),
                 401 => Self::invalid_api_key(),
                 403 => {
                     if error.to_string().to_lowercase().contains("quota") {

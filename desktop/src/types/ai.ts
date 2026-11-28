@@ -29,6 +29,20 @@ export interface AiStatus {
   configured: boolean;
 }
 
+/** A provider the app can talk to, as described by the Rust catalog. */
+export interface ProviderInfo {
+  id: string;
+  label: string;
+  model: string;
+  keyUrl: string;
+}
+
+/** Size of the temporary conversation context, in messages. */
+export interface SessionInfo {
+  turns: number;
+  contextTurns: number;
+}
+
 /** Events streamed from Rust over a Tauri channel. */
 export type AiStreamEvent =
   | { type: "started"; model: string }

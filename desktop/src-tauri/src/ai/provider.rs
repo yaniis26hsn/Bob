@@ -1,23 +1,25 @@
 use std::sync::Arc;
 
 use crate::ai::error::AiError;
+use crate::ai::session::ChatTurn;
 use crate::ai::Cancellation;
 
-/// A provider-independent chat request. Context/history assembly belongs to
-/// the service layer, so providers only see the final system + user prompt.
+/// A provider-independent chat request. Context assembly belongs to the
+/// service/session layer, so providers only see the final system prompt and the
+/// ordered turns to send.
 pub struct ChatRequest {
-    pub prompt: String,
+    pub turns: Vec<ChatTurn>,
     pub system: String,
 }
 
 /// Provider adapter contract. The UI never talks to a provider directly and
-/// never learns which SDK sits behind it.
+/// never learns which SDK sits behind it. Identity (id, label, key URL) lives
+/// in the catalog; adapters only describe behavior.
 ///
-/// `id`, `supports_vision`, and `supports_streaming` are part of the contract
-/// but only become load-bearing once more providers and image input arrive.
+/// `supports_vision` and `supports_streaming` are part of the contract but only
+/// become load-bearing once image input arrives.
 #[allow(async_fn_in_trait, dead_code)]
 pub trait AiProvider: Send + Sync {
-    fn id(&self) -> &'static str;
     fn model(&self) -> &str;
     fn supports_vision(&self) -> bool {
         false

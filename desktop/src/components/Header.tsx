@@ -19,7 +19,7 @@ export default function Header({
 
   const configured = status?.configured ?? false;
   const stateClass = status ? (configured ? "is-on" : "is-off") : "is-pending";
-  const model = status?.model ?? "Gemini";
+  const model = status?.model ?? "AI";
   const title = status
     ? `${status.providerLabel} · ${status.model} · ${
         configured ? "API key saved" : "No API key"

@@ -829,6 +829,40 @@ body.is-button-window #root {
   font-size: 12.5px;
 }
 
+.provider-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.provider-option {
+  border: 1px solid var(--border);
+  background: var(--panel-3);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.provider-option:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.provider-option.selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.provider-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .provider-line .setting-desc {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 11.5px;

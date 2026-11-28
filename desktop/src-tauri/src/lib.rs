@@ -4,7 +4,7 @@ mod security;
 mod tray;
 mod window;
 
-use ai::AiState;
+use ai::{AiState, SessionState};
 use tauri::WindowEvent;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -17,13 +17,17 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .manage(AiState::default())
+        .manage(SessionState::default())
         .invoke_handler(tauri::generate_handler![
+            commands::ai_list_providers,
             commands::ai_get_status,
             commands::ai_set_api_key,
             commands::ai_clear_api_key,
             commands::ai_test_connection,
             commands::ai_stream,
             commands::ai_cancel,
+            commands::session_info,
+            commands::session_clear,
         ])
         .setup(|app| {
             tray::create_tray(app)?;

@@ -10,8 +10,7 @@ import {
 import type { Theme } from "../lib/theme";
 import { isTauri } from "../lib/tauri";
 import { useAiStore } from "../stores/ai";
-
-const KEY_PAGE = "https://aistudio.google.com/app/apikey";
+import { useChatStore } from "../stores/chat";
 
 interface SettingsModalProps {
   open: boolean;
@@ -28,8 +27,9 @@ interface Feedback {
 }
 
 /**
- * Settings shell. Milestone 3 adds provider connection + secure key
- * management; response styles, models, and privacy controls arrive in M6.
+ * Settings shell. Milestone 3 added secure key management; Milestone 4 adds a
+ * provider choice and temporary-session visibility. Response styles, models,
+ * and privacy controls arrive in M6.
  */
 export default function SettingsModal({
   open,
@@ -38,7 +38,13 @@ export default function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const status = useAiStore((state) => state.status);
+  const providers = useAiStore((state) => state.providers);
+  const provider = useAiStore((state) => state.provider);
+  const selectProvider = useAiStore((state) => state.selectProvider);
   const setStatus = useAiStore((state) => state.setStatus);
+  const session = useAiStore((state) => state.session);
+  const newChat = useChatStore((state) => state.newChat);
+
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -51,9 +57,17 @@ export default function SettingsModal({
     setBusy(null);
   }, [open]);
 
+  // Switching providers must not carry a key typed for the previous one.
+  useEffect(() => {
+    setKey("");
+    setFeedback(null);
+  }, [provider]);
+
   if (!open) return null;
 
   const configured = status?.configured ?? false;
+  const current = providers.find((item) => item.id === provider);
+  const providerLabel = current?.label ?? status?.providerLabel ?? "Provider";
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -62,7 +76,7 @@ export default function SettingsModal({
     setBusy("save");
     setFeedback(null);
     try {
-      setStatus(await setApiKey(key));
+      setStatus(await setApiKey(provider, key));
       setKey("");
       setFeedback({ kind: "ok", text: "API key saved securely." });
     } catch (error) {
@@ -74,12 +88,12 @@ export default function SettingsModal({
 
   const remove = async () => {
     if (busy) return;
-    if (!window.confirm("Remove the saved Gemini API key?")) return;
+    if (!window.confirm(`Remove the saved ${providerLabel} API key?`)) return;
 
     setBusy("remove");
     setFeedback(null);
     try {
-      setStatus(await clearApiKey());
+      setStatus(await clearApiKey(provider));
       setKey("");
       setFeedback({ kind: "ok", text: "API key removed." });
     } catch (error) {
@@ -95,7 +109,7 @@ export default function SettingsModal({
     setBusy("test");
     setFeedback(null);
     try {
-      await testConnection();
+      await testConnection(provider);
       setFeedback({ kind: "ok", text: "Connection works." });
     } catch (error) {
       setFeedback({ kind: "error", text: normalizeAiError(error).message });
@@ -105,8 +119,9 @@ export default function SettingsModal({
   };
 
   const openKeyPage = () => {
-    if (isTauri()) void openUrl(KEY_PAGE);
-    else window.open(KEY_PAGE, "_blank", "noopener,noreferrer");
+    if (!current?.keyUrl) return;
+    if (isTauri()) void openUrl(current.keyUrl);
+    else window.open(current.keyUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -140,19 +155,35 @@ export default function SettingsModal({
               </span>
             </div>
 
+            {providers.length > 1 ? (
+              <div className="provider-picker">
+                {providers.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`provider-option ${
+                      item.id === provider ? "selected" : ""
+                    }`}
+                    onClick={() => void selectProvider(item.id)}
+                    disabled={busy !== null}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             <div className="provider-line">
-              <span className="setting-title">
-                {status?.providerLabel ?? "Google Gemini"}
-              </span>
-              <span className="setting-desc">{status?.model ?? "…"}</span>
+              <span className="setting-title">{providerLabel}</span>
+              <span className="setting-desc">{status?.model ?? current?.model ?? "…"}</span>
             </div>
 
             <form className="key-form" onSubmit={save}>
-              <label className="field-label" htmlFor="gemini-api-key">
+              <label className="field-label" htmlFor="api-key">
                 API key
               </label>
               <input
-                id="gemini-api-key"
+                id="api-key"
                 className="text-input"
                 type="password"
                 autoComplete="off"
@@ -160,7 +191,7 @@ export default function SettingsModal({
                 placeholder={
                   configured
                     ? "Replace the saved key…"
-                    : "Paste your Gemini API key"
+                    : `Paste your ${providerLabel} API key`
                 }
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
@@ -198,9 +229,15 @@ export default function SettingsModal({
             <p className="hint">
               Stored in Windows Credential Manager. Bob never displays or logs
               your key.{" "}
-              <button type="button" className="link-button" onClick={openKeyPage}>
-                Get a Gemini key
-              </button>
+              {current?.keyUrl && (
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={openKeyPage}
+                >
+                  Get a {providerLabel} key
+                </button>
+              )}
             </p>
 
             {feedback && (
@@ -208,6 +245,34 @@ export default function SettingsModal({
                 {feedback.text}
               </p>
             )}
+          </section>
+
+          <section className="settings-section">
+            <h3>Temporary session</h3>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">
+                  {session?.turns ?? 0}{" "}
+                  {(session?.turns ?? 0) === 1 ? "message" : "messages"}
+                </div>
+                <div className="setting-desc">
+                  {session && session.contextTurns > 0
+                    ? `${session.contextTurns} sent as context · cleared on New Chat or quit`
+                    : "Nothing sent yet · cleared on New Chat or quit"}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="pill"
+                onClick={() => {
+                  newChat();
+                  onClose();
+                }}
+                disabled={!session || session.turns === 0}
+              >
+                Clear
+              </button>
+            </div>
           </section>
 
           <section className="settings-section">

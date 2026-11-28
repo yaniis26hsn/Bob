@@ -8,7 +8,13 @@ import type { ChatMessage } from "../types/chat";
 import Markdown from "./Markdown";
 import TypingDots from "./TypingDots";
 
-export default function MessageBubble({ message }: { message: ChatMessage }) {
+interface MessageBubbleProps {
+  message: ChatMessage;
+  /** Only the newest exchange can be retried, so context stays coherent. */
+  isLast: boolean;
+}
+
+export default function MessageBubble({ message, isLast }: MessageBubbleProps) {
   if (message.role === "user") {
     return (
       <div className="message message-user">
@@ -29,7 +35,7 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
         {message.status === "error" ? (
           <>
             {message.content && <Markdown content={message.content} />}
-            <ErrorState message={message} />
+            <ErrorState message={message} isLast={isLast} />
           </>
         ) : (
           <>
@@ -42,7 +48,7 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
               <p className="cancelled-note">Generation stopped.</p>
             )}
             {message.status === "complete" && (
-              <MessageActions message={message} />
+              <MessageActions message={message} isLast={isLast} />
             )}
           </>
         )}
@@ -51,7 +57,13 @@ export default function MessageBubble({ message }: { message: ChatMessage }) {
   );
 }
 
-function ErrorState({ message }: { message: ChatMessage }) {
+function ErrorState({
+  message,
+  isLast,
+}: {
+  message: ChatMessage;
+  isLast: boolean;
+}) {
   const retry = useChatStore((state) => state.retry);
   const openSettings = useUiStore((state) => state.openSettings);
   const configured = useAiStore((state) => state.status?.configured ?? false);
@@ -66,13 +78,13 @@ function ErrorState({ message }: { message: ChatMessage }) {
             Open Settings
           </button>
           {/* Once a key is configured, the user can retry without retyping. */}
-          {configured && (
+          {configured && isLast && (
             <button type="button" onClick={() => void retry(message.id)}>
               Retry
             </button>
           )}
         </>
-      ) : action === "retry" ? (
+      ) : action === "retry" && isLast ? (
         <button type="button" onClick={() => void retry(message.id)}>
           Retry
         </button>
@@ -81,7 +93,13 @@ function ErrorState({ message }: { message: ChatMessage }) {
   );
 }
 
-function MessageActions({ message }: { message: ChatMessage }) {
+function MessageActions({
+  message,
+  isLast,
+}: {
+  message: ChatMessage;
+  isLast: boolean;
+}) {
   const retry = useChatStore((state) => state.retry);
   const [copied, setCopied] = useState(false);
 
@@ -96,9 +114,11 @@ function MessageActions({ message }: { message: ChatMessage }) {
       <button type="button" onClick={copy}>
         {copied ? "Copied" : "Copy"}
       </button>
-      <button type="button" onClick={() => void retry(message.id)}>
-        Retry
-      </button>
+      {isLast && (
+        <button type="button" onClick={() => void retry(message.id)}>
+          Retry
+        </button>
+      )}
       <span className="action-divider" aria-hidden="true" />
       <button type="button" disabled title="Coming in Milestone 6">
         Shorter

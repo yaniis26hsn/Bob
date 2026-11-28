@@ -3,40 +3,67 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use genai::adapter::AdapterKind;
-use genai::chat::{ChatOptions, ChatRequest as ProviderChatRequest, ChatStreamEvent};
-use genai::resolver::AuthData;
+use genai::chat::{
+    ChatMessage, ChatOptions, ChatRequest as ProviderChatRequest, ChatStreamEvent,
+};
+use genai::resolver::{AuthData, Endpoint};
+use genai::{ModelIden, ServiceTarget};
 
+use crate::ai::catalog::{Backend, ProviderDescriptor};
 use crate::ai::error::AiError;
 use crate::ai::provider::{AiProvider, ChatRequest};
+use crate::ai::session::TurnRole;
 use crate::ai::Cancellation;
 
 /// Generous but bounded waits so a dead connection can't hang the widget.
 const HEADER_TIMEOUT: Duration = Duration::from_secs(30);
 const READ_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Gemini adapter backed by `genai`.
+/// A `genai`-backed provider.
 ///
-/// The key is captured by the client's auth resolver and never leaves this
-/// struct: it is not serialized, logged, or returned to the frontend.
-pub struct GeminiProvider {
+/// One implementation serves every OpenAI-compatible endpoint and Gemini, so
+/// streaming, cancellation, and error mapping exist once. The API key is
+/// captured by the client's auth resolver and never leaves this struct: it is
+/// not serialized, logged, or returned to the frontend.
+pub struct GenAiProvider {
     client: genai::Client,
     model: String,
 }
 
-impl GeminiProvider {
-    pub fn new(api_key: String, model: impl Into<String>) -> Result<Self, AiError> {
+impl GenAiProvider {
+    pub fn new(
+        descriptor: &'static ProviderDescriptor,
+        api_key: String,
+    ) -> Result<Self, AiError> {
         let key = Arc::new(api_key);
-        let client = genai::Client::builder()
-            .with_adapter_kind(AdapterKind::Gemini)
-            .with_auth_resolver_fn(move |_model_iden| {
-                Ok(Some(AuthData::from_single(key.as_str())))
-            })
-            .build()
-            .map_err(|_| AiError::setup_failure())?;
+        let builder = genai::Client::builder().with_auth_resolver_fn(move |_model_iden| {
+            Ok(Some(AuthData::from_single(key.as_str())))
+        });
+
+        let builder = match descriptor.backend {
+            Backend::Gemini => builder.with_adapter_kind(AdapterKind::Gemini),
+            Backend::OpenAiCompatible(base_url) => {
+                let model = descriptor.default_model;
+                builder
+                    .with_adapter_kind(AdapterKind::OpenAI)
+                    // Point the OpenAI-compatible adapter at this vendor and pin
+                    // the model name, so `vendor/model` ids aren't re-parsed as
+                    // a provider namespace.
+                    .with_service_target_resolver_fn(
+                        move |mut target: ServiceTarget| -> genai::resolver::Result<ServiceTarget> {
+                            target.endpoint = Endpoint::from_static(base_url);
+                            target.model = ModelIden::new(AdapterKind::OpenAI, model);
+                            Ok(target)
+                        },
+                    )
+            }
+        };
+
+        let client = builder.build().map_err(|_| AiError::setup_failure())?;
 
         Ok(Self {
             client,
-            model: model.into(),
+            model: descriptor.default_model.to_string(),
         })
     }
 
@@ -45,13 +72,22 @@ impl GeminiProvider {
             .with_stream_header_timeout(HEADER_TIMEOUT)
             .with_stream_read_timeout(READ_TIMEOUT)
     }
+
+    fn provider_request(request: ChatRequest) -> ProviderChatRequest {
+        let messages = request
+            .turns
+            .into_iter()
+            .map(|turn| match turn.role {
+                TurnRole::User => ChatMessage::user(turn.content),
+                TurnRole::Assistant => ChatMessage::assistant(turn.content),
+            })
+            .collect::<Vec<_>>();
+
+        ProviderChatRequest::new(messages).with_system(request.system)
+    }
 }
 
-impl AiProvider for GeminiProvider {
-    fn id(&self) -> &'static str {
-        "gemini"
-    }
-
+impl AiProvider for GenAiProvider {
     fn model(&self) -> &str {
         &self.model
     }
@@ -62,8 +98,7 @@ impl AiProvider for GeminiProvider {
         cancellation: Arc<Cancellation>,
         on_token: &mut (dyn FnMut(String) + Send),
     ) -> Result<(), AiError> {
-        let chat_request =
-            ProviderChatRequest::from_user(request.prompt).with_system(request.system);
+        let chat_request = Self::provider_request(request);
 
         let options = Self::stream_options();
         // Also race the connection phase, so Stop works before the first token.

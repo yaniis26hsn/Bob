@@ -20,14 +20,15 @@ Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
 ## 📌 Project status
 
-> **🚧 Pre-alpha — Milestone 3 (AI integration) implemented.**
+> **🚧 Pre-alpha — Milestone 4 (temporary context) implemented.**
 > The original command-line prototype has been removed. The desktop application
 > is being built from scratch, milestone by milestone. The Tauri + React shell
 > (floating button, widget, system tray, lifecycle) and the full chat UI are in
-> place under [`desktop/`](desktop/), now backed by real streamed Gemini
-> responses through a provider-independent Rust layer. API keys are stored in
-> Windows Credential Manager. Runtime verification with a live key is the
-> remaining step before Milestone 4.
+> place under [`desktop/`](desktop/), backed by real streamed responses through
+> a provider-independent Rust layer (Gemini and OpenRouter). API keys are stored
+> in Windows Credential Manager, and follow-up questions use a bounded,
+> in-memory conversation context that is never written to disk. Runtime
+> verification with a live key is the remaining step before Milestone 5.
 
 Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
 assistant**: a small floating button opens a compact chat widget so you can get
@@ -51,12 +52,12 @@ website. Planned capabilities:
 ### A real assistant, not a toy
 - **Streaming responses** with stop/cancel and retry.
 - **Markdown** rendering, **syntax-highlighted code blocks**, and copy buttons.
-- **Temporary sessions** with natural follow-ups.
+- **Temporary sessions** with natural follow-ups (bounded context, memory only).
 - **Adaptive answer length** — concise for quick questions, complete for real tasks.
 
 ### Multiple providers and models
-- Configurable providers: **Gemini, OpenAI, Anthropic, Groq, DeepSeek**, and other
-  compatible APIs over time.
+- Configurable providers: **Gemini** and **OpenRouter** today; **OpenAI,
+  Anthropic, Groq, DeepSeek**, and other compatible APIs over time.
 - Select a **default model**, and switch provider/model when a task needs it.
 - **Provider-independent architecture** so the UI never depends on one vendor.
 
@@ -148,16 +149,15 @@ All design and planning lives in the repo:
 ## 🗺 Roadmap
 
 Bob is built incrementally. Each milestone is scoped, implemented, tested, and
-reviewed before the next begins. Milestones 1–3 are implemented in code; runtime
-verification of the desktop shell and live Gemini requests is in progress.
+reviewed before the next begins. Milestones 1-4 are implemented in code; runtime
+verification of the desktop shell and live provider requests is in progress.
 
 | # | Milestone | Goal |
 |---|---|---|
 | 1 | **Foundation & desktop access** | Tauri/React shell, floating button, tray, lifecycle |
 | 2 | **Widget & UI** | Chat UI, Markdown/code, copy actions (mock responses) |
 | 3 | **AI integration** | Provider-independent layer, first provider, streaming, secure keys |
-| 4 | **Temporary context & sessions** | Follow-ups, context limits, session lifecycle |
-| 5 | **Global & computer context** | Shortcut, clipboard, quick actions, selected text, screen capture |
+| 4 | **Temporary context & sessions** | Follow-ups, context limits, session lifecycle || 5 | **Global & computer context** | Shortcut, clipboard, quick actions, selected text, screen capture |
 | 6 | **Advanced features & settings** | Multi-provider, styles, custom instructions, saved answers, voice |
 | 7 | **Testing, optimization & release** | Full test matrix, performance, Windows packaging |
 
@@ -194,13 +194,15 @@ npm run tauri dev    # run the desktop app in development
 npm run tauri build  # produce a Windows release build
 ```
 
-### Connecting Gemini
-1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Open Bob → **Settings**, paste the key, and choose **Save key**.
-3. Use **Test connection** to verify the key, model, and network path.
+### Connecting a provider
+1. Pick **Gemini** or **OpenRouter** in Settings.
+2. Create a key: [Google AI Studio](https://aistudio.google.com/app/apikey) or
+   [OpenRouter](https://openrouter.ai/keys).
+3. Paste it, choose **Save key**, then use **Test connection** to verify the key,
+   model, and network path.
 
-The key is written to Windows Credential Manager and is never shown again, logged,
-or sent to the frontend.
+Keys are written to Windows Credential Manager (one entry per provider) and are
+never shown again, logged, or sent to the frontend.
 
 ---
 

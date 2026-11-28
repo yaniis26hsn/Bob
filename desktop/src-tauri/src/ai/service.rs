@@ -2,14 +2,15 @@ use std::sync::Arc;
 
 use crate::ai::error::AiError;
 use crate::ai::provider::{AiProvider, ChatRequest};
+use crate::ai::session::ChatTurn;
 use crate::ai::{build_system_prompt, Cancellation, SystemPromptOptions};
 
 /// Provider-independent entry point for chat requests.
 ///
 /// The UI layer only ever sees this type (through Tauri commands); it never
 /// knows which SDK or vendor is behind the provider. Request assembly — the
-/// system prompt, and later conversation context — lives here so providers stay
-/// thin adapters.
+/// system prompt and the bounded conversation context — lives here so providers
+/// stay thin adapters.
 pub struct AiService<P: AiProvider> {
     provider: P,
 }
@@ -23,16 +24,16 @@ impl<P: AiProvider> AiService<P> {
         self.provider.model()
     }
 
-    /// Streams a single-turn reply. Cancellation is checked by the provider
-    /// while it waits on the network, so Stop feels immediate.
+    /// Streams a reply for the given turns. Cancellation is checked by the
+    /// provider while it waits on the network, so Stop feels immediate.
     pub async fn stream(
         &self,
-        prompt: String,
+        turns: Vec<ChatTurn>,
         cancellation: Arc<Cancellation>,
         on_token: &mut (dyn FnMut(String) + Send),
     ) -> Result<(), AiError> {
         let request = ChatRequest {
-            prompt,
+            turns,
             system: build_system_prompt(&SystemPromptOptions::default()),
         };
 
@@ -53,10 +54,6 @@ mod tests {
     struct EchoProvider;
 
     impl AiProvider for EchoProvider {
-        fn id(&self) -> &'static str {
-            "echo"
-        }
-
         fn model(&self) -> &str {
             "echo-1"
         }
@@ -68,7 +65,8 @@ mod tests {
             on_token: &mut (dyn FnMut(String) + Send),
         ) -> Result<(), AiError> {
             assert!(request.system.contains("You are Bob"));
-            on_token(request.prompt);
+            assert_eq!(request.turns, vec![ChatTurn::user("hello")]);
+            on_token("hi".to_string());
             Ok(())
         }
 
@@ -89,12 +87,12 @@ mod tests {
         let mut tokens = Vec::new();
         service
             .stream(
-                "hello".to_string(),
+                vec![ChatTurn::user("hello")],
                 Arc::new(Cancellation::default()),
                 &mut |text| tokens.push(text),
             )
             .await
             .unwrap();
-        assert_eq!(tokens, vec!["hello".to_string()]);
+        assert_eq!(tokens, vec!["hi".to_string()]);
     }
 }

@@ -19,13 +19,14 @@ export default function Widget() {
   const settingsOpen = useUiStore((state) => state.settingsOpen);
   const openSettings = useUiStore((state) => state.openSettings);
   const closeSettings = useUiStore((state) => state.closeSettings);
-  const refreshAiStatus = useAiStore((state) => state.refresh);
+  const refreshAiStatus = useAiStore((state) => state.init);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  // Load provider/key status once so the header and empty state are accurate.
+  // Load the provider list, key status, and session size once so the header,
+  // empty state, and settings are accurate.
   useEffect(() => {
     void refreshAiStatus();
   }, [refreshAiStatus]);
