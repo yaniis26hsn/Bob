@@ -20,12 +20,13 @@ Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
 ## 📌 Project status
 
-> **🚧 Pre-alpha — Milestone 1 (desktop shell) in progress.**
+> **🚧 Pre-alpha — Milestone 2 (chat UI) in progress.**
 > The original command-line prototype has been removed. The desktop application
-> is being built from scratch, milestone by milestone. The initial Tauri + React
-> shell — floating button, widget frame, system tray, and app lifecycle — is
-> scaffolded under [`desktop/`](desktop/). The chat UI and AI integration follow
-> in later milestones.
+> is being built from scratch, milestone by milestone. The Tauri + React shell
+> (floating button, widget, system tray, lifecycle) and the full chat UI —
+> Markdown, syntax-highlighted code, streamed mock responses, and message
+> actions — are in place under [`desktop/`](desktop/). Real AI integration
+> follows in Milestone 3.
 
 Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
 assistant**: a small floating button opens a compact chat widget so you can get
@@ -165,8 +166,9 @@ acceptance criteria per milestone.
 
 ## 💻 Development
 
-> The desktop shell lives in [`desktop/`](desktop/). The chat UI, AI integration,
-> and the remaining milestones are still in progress.
+> The desktop app lives in [`desktop/`](desktop/). The chat UI is in place and
+> currently streams **mock** responses; real AI integration and the remaining
+> milestones are still in progress.
 
 ### Prerequisites
 - [Rust](https://www.rust-lang.org/tools/install) (stable)

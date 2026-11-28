@@ -1,88 +1,101 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import { hideMain } from "../lib/windows";
+import Composer, { type ComposerHandle } from "./Composer";
+import Header from "./Header";
+import MessageList from "./MessageList";
+import SettingsModal from "./SettingsModal";
+import { applyTheme, getInitialTheme, type Theme } from "../lib/theme";
+import { isTauri } from "../lib/tauri";
+import { useChatStore } from "../stores/chat";
 
-/**
- * The assistant widget shell. Milestone 1 only provides the frame, focus
- * handling, hide behavior, and tray event wiring. The full chat experience
- * (Markdown, streaming, message actions) lands in Milestone 2.
- */
 export default function Widget() {
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [draft, setDraft] = useState("");
+  const composerRef = useRef<ComposerHandle>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
+  const newChat = useChatStore((state) => state.newChat);
+
+  // Mirror modal state for the focus handler without re-subscribing.
+  const settingsOpenRef = useRef(settingsOpen);
+  settingsOpenRef.current = settingsOpen;
 
   useEffect(() => {
-    inputRef.current?.focus();
+    applyTheme(theme);
+  }, [theme]);
+
+  const handleNewChat = useCallback(() => {
+    newChat();
+    composerRef.current?.clear();
+    composerRef.current?.focus();
+  }, [newChat]);
+
+  useEffect(() => {
+    composerRef.current?.focus();
+
+    if (!isTauri()) return;
 
     let active = true;
-    const unlisteners: Array<() => void> = [];
+    const cleanups: Array<() => void> = [];
 
     const track = (promise: Promise<() => void>) => {
       promise.then((stop) => {
-        if (active) {
-          unlisteners.push(stop);
-        } else {
-          stop();
-        }
+        if (active) cleanups.push(stop);
+        else stop();
       });
     };
 
+    // Refocus the input whenever the widget window gains focus.
+    getCurrentWindow()
+      .onFocusChanged(({ payload }) => {
+        if (payload && !settingsOpenRef.current) composerRef.current?.focus();
+      })
+      .then((stop) => {
+        if (active) cleanups.push(stop);
+        else stop();
+      });
+
     track(
       listen("bob://new-chat", () => {
-        setDraft("");
-        inputRef.current?.focus();
+        handleNewChat();
       }),
     );
 
     track(
       listen("bob://open-settings", () => {
-        // Settings UI arrives in a later milestone.
+        setSettingsOpen(true);
       }),
     );
 
     return () => {
       active = false;
-      unlisteners.forEach((stop) => stop());
+      cleanups.forEach((stop) => stop());
     };
-  }, []);
+  }, [handleNewChat]);
+
+  const toggleTheme = () => {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
+  };
 
   return (
     <div className="widget">
-      <header className="widget-header" data-tauri-drag-region>
-        <div className="brand" data-tauri-drag-region>
-          <img src="/bob-logo.png" alt="" draggable={false} />
-          <span>Bob</span>
-        </div>
-        <button
-          type="button"
-          className="icon-button"
-          title="Hide Bob"
-          aria-label="Hide Bob"
-          onClick={() => void hideMain()}
-        >
-          ✕
-        </button>
-      </header>
-
-      <main className="widget-body">
-        <p className="placeholder">
-          Bob is ready. The full chat experience arrives in Milestone 2.
-        </p>
-      </main>
-
-      <footer className="widget-input">
-        <textarea
-          ref={inputRef}
-          value={draft}
-          rows={1}
-          placeholder="Ask Bob anything…"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <button type="button" disabled={!draft.trim()}>
-          Send
-        </button>
-      </footer>
+      <Header
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNewChat={handleNewChat}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+      <MessageList />
+      <Composer ref={composerRef} />
+      <SettingsModal
+        open={settingsOpen}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onClose={() => {
+          setSettingsOpen(false);
+          composerRef.current?.focus();
+        }}
+      />
     </div>
   );
 }

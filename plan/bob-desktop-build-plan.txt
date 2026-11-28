@@ -282,6 +282,16 @@ to it and a key is easy to obtain). Architecture stays ready for more.
 Each milestone = a self-contained deliverable. Implement, test, review, then
 proceed. Do not pull future-milestone features forward.
 
+STATUS LOG
+----------
+  M1 — Foundation & desktop access ....... IMPLEMENTED (compiles; runtime check pending)
+  M2 — Assistant widget & UI ............. IMPLEMENTED (compiles; runtime check pending)
+  M3 — AI integration .................... NOT STARTED
+  M4 — Temporary context & sessions ...... NOT STARTED
+  M5 — Global & computer context ......... NOT STARTED
+  M6 — Advanced features & settings ...... NOT STARTED
+  M7 — Testing, optimization & release ... NOT STARTED
+
 
 --------------------------------------------------------------------------------
 MILESTONE 1 — FOUNDATION AND DESKTOP ACCESS

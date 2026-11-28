@@ -21,6 +21,12 @@ function resolveWindowLabel(): string {
 
 const label = resolveWindowLabel();
 
+// The button window must stay transparent; the main window needs an opaque
+// background so its rounded widget corners blend into the window.
+document.body.classList.add(
+  label === "button" ? "is-button-window" : "is-main-window",
+);
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     {label === "button" ? <FloatingButton /> : <Widget />}

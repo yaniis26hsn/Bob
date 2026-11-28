@@ -27,8 +27,8 @@
       {
         "label": "button",
         "title": "Bob",
-        "width": 72,
-        "height": 72,
+        "width": 88,
+        "height": 88,
         "resizable": false,
         "decorations": false,
         "transparent": true,

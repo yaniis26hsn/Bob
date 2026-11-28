@@ -4,8 +4,8 @@ import { PhysicalPosition } from "@tauri-apps/api/dpi";
 
 import { showMain } from "../lib/windows";
 
-const SIZE = 72;
-const MARGIN = 24;
+const SIZE = 88; // window size; the visible button is smaller, for its shadow
+const MARGIN = 20;
 const POS_KEY = "bob.button.position";
 const DRAG_THRESHOLD = 4;
 
