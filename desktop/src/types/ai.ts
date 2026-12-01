@@ -27,6 +27,8 @@ export interface AiStatus {
   providerLabel: string;
   model: string;
   configured: boolean;
+  /** Whether the current model can interpret images attached to a turn. */
+  supportsVision: boolean;
 }
 
 /** A provider the app can talk to, as described by the Rust catalog. */
@@ -35,6 +37,8 @@ export interface ProviderInfo {
   label: string;
   model: string;
   keyUrl: string;
+  /** Whether the default model can interpret images attached to a turn. */
+  supportsVision: boolean;
 }
 
 /** Size of the temporary conversation context, in messages. */

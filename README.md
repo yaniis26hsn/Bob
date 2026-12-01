@@ -149,7 +149,7 @@ All design and planning lives in the repo:
 ## 🗺 Roadmap
 
 Bob is built incrementally. Each milestone is scoped, implemented, tested, and
-reviewed before the next begins. Milestones 1-4 are implemented in code; runtime
+reviewed before the next begins. Milestones 1-5 are implemented in code; runtime
 verification of the desktop shell and live provider requests is in progress.
 
 | # | Milestone | Goal |
@@ -157,7 +157,8 @@ verification of the desktop shell and live provider requests is in progress.
 | 1 | **Foundation & desktop access** | Tauri/React shell, floating button, tray, lifecycle |
 | 2 | **Widget & UI** | Chat UI, Markdown/code, copy actions (mock responses) |
 | 3 | **AI integration** | Provider-independent layer, first provider, streaming, secure keys |
-| 4 | **Temporary context & sessions** | Follow-ups, context limits, session lifecycle || 5 | **Global & computer context** | Shortcut, clipboard, quick actions, selected text, screen capture |
+| 4 | **Temporary context & sessions** | Follow-ups, context limits, session lifecycle |
+| 5 | **Global & computer context** | Shortcut, clipboard, quick actions, selected text, screen capture |
 | 6 | **Advanced features & settings** | Multi-provider, styles, custom instructions, saved answers, voice |
 | 7 | **Testing, optimization & release** | Full test matrix, performance, Windows packaging |
 

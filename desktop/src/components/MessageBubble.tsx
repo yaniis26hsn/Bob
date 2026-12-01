@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { copyText } from "../lib/clipboard";
 import { useAiStore } from "../stores/ai";
@@ -8,6 +8,16 @@ import type { ChatMessage } from "../types/chat";
 import Markdown from "./Markdown";
 import TypingDots from "./TypingDots";
 
+const QUICK_ACTIONS: Array<{ label: string; prefix: string }> = [
+  { label: "Explain this", prefix: "Explain this:" },
+  { label: "Translate this", prefix: "Translate this:" },
+  { label: "Summarize this", prefix: "Summarize this:" },
+  { label: "Rewrite this", prefix: "Rewrite this:" },
+  { label: "Correct grammar", prefix: "Correct the grammar in this:" },
+  { label: "Fix code / error", prefix: "Fix any code or errors in this:" },
+  { label: "Ask about this", prefix: "Ask about this:" },
+];
+
 interface MessageBubbleProps {
   message: ChatMessage;
   /** Only the newest exchange can be retried, so context stays coherent. */
@@ -15,10 +25,30 @@ interface MessageBubbleProps {
 }
 
 export default function MessageBubble({ message, isLast }: MessageBubbleProps) {
+  const renderAttachments = () => (
+    <div className="message-attachments">
+      {message.attachments.map((a) => {
+        if (a.kind === "image") {
+          return (
+            <img
+              key={a.id}
+              className="message-image"
+              src={`data:${a.mimeType};base64,${a.data}`}
+              alt={a.name ?? "Image"}
+              draggable={false}
+            />
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+
   if (message.role === "user") {
     return (
       <div className="message message-user">
         <div className="bubble user-bubble">{message.content}</div>
+        {message.attachments.length > 0 && renderAttachments()}
       </div>
     );
   }
@@ -35,6 +65,7 @@ export default function MessageBubble({ message, isLast }: MessageBubbleProps) {
         {message.status === "error" ? (
           <>
             {message.content && <Markdown content={message.content} />}
+            {message.attachments.length > 0 && renderAttachments()}
             <ErrorState message={message} isLast={isLast} />
           </>
         ) : (
@@ -44,6 +75,7 @@ export default function MessageBubble({ message, isLast }: MessageBubbleProps) {
             ) : (
               <TypingDots />
             )}
+            {message.attachments.length > 0 && renderAttachments()}
             {message.status === "cancelled" && (
               <p className="cancelled-note">Generation stopped.</p>
             )}
@@ -101,7 +133,22 @@ function MessageActions({
   isLast: boolean;
 }) {
   const retry = useChatStore((state) => state.retry);
+  const setQuickAction = useChatStore((state) => state.setQuickAction);
   const [copied, setCopied] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close the quick action menu when clicking outside.
+  useEffect(() => {
+    if (!quickMenuOpen) return;
+    const handler = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setQuickMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [quickMenuOpen]);
 
   const copy = async () => {
     await copyText(message.content);
@@ -109,8 +156,13 @@ function MessageActions({
     window.setTimeout(() => setCopied(false), 1400);
   };
 
+  const applyQuickAction = (prefix: string) => {
+    setQuickAction(`${prefix}\n\n${message.content}`);
+    setQuickMenuOpen(false);
+  };
+
   return (
-    <div className="message-actions">
+    <div className="message-actions" ref={menuRef}>
       <button type="button" onClick={copy}>
         {copied ? "Copied" : "Copy"}
       </button>
@@ -118,6 +170,29 @@ function MessageActions({
         <button type="button" onClick={() => void retry(message.id)}>
           Retry
         </button>
+      )}
+      <span className="action-divider" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={() => setQuickMenuOpen((open) => !open)}
+        aria-expanded={quickMenuOpen}
+        aria-haspopup="menu"
+      >
+        Quick actions
+      </button>
+      {quickMenuOpen && (
+        <div className="quick-action-menu">
+          {QUICK_ACTIONS.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              className="quick-action-item"
+              onClick={() => void applyQuickAction(action.prefix)}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       )}
       <span className="action-divider" aria-hidden="true" />
       <button type="button" disabled title="Coming in Milestone 6">

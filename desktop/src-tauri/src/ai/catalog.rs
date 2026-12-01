@@ -18,6 +18,8 @@ pub struct ProviderDescriptor {
     pub label: &'static str,
     pub default_model: &'static str,
     pub key_url: &'static str,
+    /// Whether the default model can interpret images attached to a turn.
+    pub supports_vision: bool,
     pub backend: Backend,
 }
 
@@ -25,7 +27,8 @@ pub struct ProviderDescriptor {
 ///
 /// Milestone 4 adds OpenRouter because a single key reaches many models and it
 /// is OpenAI-compatible, which exercises the provider-independent layer with a
-/// second backend. Model selection itself stays in Milestone 6.
+/// second backend. Milestone 5 adds image input; both default models support
+/// vision. Model selection itself stays in Milestone 6.
 pub const DESCRIPTORS: &[ProviderDescriptor] = &[
     ProviderDescriptor {
         id: "gemini",
@@ -33,6 +36,7 @@ pub const DESCRIPTORS: &[ProviderDescriptor] = &[
         // Google's rolling stable alias, so the app keeps working as models rotate.
         default_model: "gemini-flash-latest",
         key_url: "https://aistudio.google.com/app/apikey",
+        supports_vision: true,
         backend: Backend::Gemini,
     },
     ProviderDescriptor {
@@ -40,6 +44,7 @@ pub const DESCRIPTORS: &[ProviderDescriptor] = &[
         label: "OpenRouter",
         default_model: "google/gemini-2.5-flash",
         key_url: "https://openrouter.ai/keys",
+        supports_vision: true,
         backend: Backend::OpenAiCompatible("https://openrouter.ai/api/v1/"),
     },
 ];
@@ -62,6 +67,8 @@ pub struct ProviderInfo {
     pub label: &'static str,
     pub model: &'static str,
     pub key_url: &'static str,
+    /// Whether the default model can interpret images attached to a turn.
+    pub supports_vision: bool,
 }
 
 impl ProviderInfo {
@@ -71,6 +78,7 @@ impl ProviderInfo {
             label: descriptor.label,
             model: descriptor.default_model,
             key_url: descriptor.key_url,
+            supports_vision: descriptor.supports_vision,
         }
     }
 
@@ -80,6 +88,7 @@ impl ProviderInfo {
             provider_label: self.label.to_string(),
             model: self.model.to_string(),
             configured,
+            supports_vision: self.supports_vision,
         }
     }
 }

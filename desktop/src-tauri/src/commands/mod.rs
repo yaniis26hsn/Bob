@@ -6,6 +6,7 @@ use crate::ai::{
     AiError, AiErrorCode, AiService, AiState, AiStatus, AiStreamEvent, AiStreamRequest,
     GenAiProvider, ProviderInfo, SessionInfo, SessionState,
 };
+use crate::ai::provider::Attachment;
 use crate::security;
 
 const MAX_PROMPT_CHARS: usize = 32_000;
@@ -104,6 +105,35 @@ pub async fn ai_stream(
     // Resolve the key before spawning so missing/invalid keyring states reject
     // the invoke immediately and can be shown as a normal error message.
     let service = service_for(descriptor)?;
+
+    // Images only go to models that support vision.
+    if !request.attachments.is_empty() && !service.supports_vision() {
+        return Err(AiError::invalid_request(
+            "This provider doesn't support images.",
+        ));
+    }
+
+    // Decode attachments (base64 -> bytes). They are sent with this turn only
+    // and are not stored in the session context.
+    let attachments = request
+        .attachments
+        .into_iter()
+        .map(|a| {
+            let data = base64::Engine::decode(
+                &base64::engine::general_purpose::STANDARD,
+                &a.data,
+            )
+            .map_err(|e| {
+                AiError::invalid_request(format!("Invalid attachment data: {e}"))
+            })?;
+            Ok(Attachment {
+                mime_type: a.mime_type,
+                data,
+                name: a.name,
+            })
+        })
+        .collect::<Result<Vec<_>, AiError>>()?;
+
     // Snapshot the bounded context now, so a prompt sent while another
     // generation is finishing still gets a coherent view of the conversation.
     let context = session.prepare(&prompt, request.retry);
@@ -122,7 +152,7 @@ pub async fn ai_stream(
         };
 
         let result = service
-            .stream(context, cancellation.clone(), &mut on_token)
+            .stream(context, attachments, cancellation.clone(), &mut on_token)
             .await;
 
         match result {

@@ -4,11 +4,20 @@ use crate::ai::error::AiError;
 use crate::ai::session::ChatTurn;
 use crate::ai::Cancellation;
 
+/// A file attached to a user turn (image, PDF, ...). Raw bytes; providers
+/// encode them for the wire format themselves.
+pub struct Attachment {
+    pub mime_type: String,
+    pub data: Vec<u8>,
+    pub name: Option<String>,
+}
+
 /// A provider-independent chat request. Context assembly belongs to the
 /// service/session layer, so providers only see the final system prompt and the
-/// ordered turns to send.
+/// ordered turns to send. Attachments are attached to the latest user turn.
 pub struct ChatRequest {
     pub turns: Vec<ChatTurn>,
+    pub attachments: Vec<Attachment>,
     pub system: String,
 }
 

@@ -271,6 +271,22 @@ body.is-button-window #root {
   max-width: calc(100% - 40px);
 }
 
+.message-attachments {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.message-image {
+  max-width: 40%;
+  max-height: 300px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+  background: var(--panel-2);
+}
+
 /* ------------------------------------------------------------------ */
 /* Markdown                                                            */
 /* ------------------------------------------------------------------ */
@@ -478,6 +494,7 @@ body.is-button-window #root {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+  position: relative;
 }
 
 .message-actions button {
@@ -697,6 +714,157 @@ body.is-button-window #root {
 
 .send-button.stop {
   background: var(--danger);
+}
+
+/* Enabled composer tools (cursor was not-allowed when disabled). */
+.composer-tool:not(:disabled) {
+  cursor: pointer;
+  opacity: 1;
+}
+
+.composer-tool:not(:disabled):hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.composer-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Attachment chips shown next to the composer. */
+.attachment-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+}
+
+.chip-remove {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.chip-remove:hover {
+  color: var(--danger);
+  background: rgba(255, 0, 0, 0.1);
+}
+
+/* Clipboard suggestion bar (opt-in, never auto-sends). */
+.clipboard-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.suggestion-label {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.suggestion-text {
+  flex: 1;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-use {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.suggestion-use:hover {
+  background: var(--accent-strong);
+}
+
+.suggestion-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.suggestion-dismiss:hover {
+  color: var(--text);
+}
+
+/* Quick action dropdown menu on messages. */
+.quick-action-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  min-width: 180px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  z-index: 20;
+  overflow: hidden;
+}
+
+.quick-action-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.quick-action-item:hover {
+  background: var(--panel-2);
+}
+
+/* Global shortcut input row. */
+.shortcut-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.shortcut-input input {
+  flex: 1;
 }
 
 /* ------------------------------------------------------------------ */

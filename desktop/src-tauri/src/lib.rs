@@ -1,11 +1,16 @@
 mod ai;
+mod clipboard;
 mod commands;
+mod hotkey;
+mod screen;
+mod selection;
 mod security;
 mod tray;
 mod window;
 
 use ai::{AiState, SessionState};
-use tauri::WindowEvent;
+use hotkey::{register_default, HotkeyState};
+use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -16,8 +21,11 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        // Global shortcut that opens/focuses Bob from another app.
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AiState::default())
         .manage(SessionState::default())
+        .manage(HotkeyState::new())
         .invoke_handler(tauri::generate_handler![
             commands::ai_list_providers,
             commands::ai_get_status,
@@ -28,9 +36,17 @@ pub fn run() {
             commands::ai_cancel,
             commands::session_info,
             commands::session_clear,
+            crate::clipboard::clipboard_read,
+            crate::screen::screen_capture,
+            crate::selection::selection_capture,
+            crate::hotkey::hotkey_get,
+            crate::hotkey::hotkey_set,
         ])
         .setup(|app| {
             tray::create_tray(app)?;
+            // Register the default global shortcut once at startup.
+            let state = app.state::<HotkeyState>();
+            register_default(app.app_handle(), &state)?;
             Ok(())
         })
         .on_window_event(|window, event| {

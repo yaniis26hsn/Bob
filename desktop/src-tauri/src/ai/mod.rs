@@ -26,6 +26,17 @@ pub struct AiStatus {
     pub provider_label: String,
     pub model: String,
     pub configured: bool,
+    /// Whether the current model can interpret images attached to a turn.
+    pub supports_vision: bool,
+}
+
+/// A file attached to a user turn, as sent by the frontend. `data` is base64.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttachmentInfo {
+    pub mime_type: String,
+    pub data: String,
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -37,6 +48,10 @@ pub struct AiStreamRequest {
     /// appending it again.
     #[serde(default)]
     pub retry: bool,
+    /// Attachments sent with this turn only; they are not stored in the
+    /// session context.
+    #[serde(default)]
+    pub attachments: Vec<AttachmentInfo>,
 }
 
 /// Events sent to the UI over a Tauri channel.

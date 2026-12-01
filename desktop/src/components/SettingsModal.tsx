@@ -3,8 +3,10 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 
 import {
   clearApiKey,
+  getHotkey,
   normalizeAiError,
   setApiKey,
+  setHotkey,
   testConnection,
 } from "../lib/ai";
 import type { Theme } from "../lib/theme";
@@ -48,6 +50,18 @@ export default function SettingsModal({
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [shortcutState, setShortcutState] = useState("");
+  const [shortcutInput, setShortcutInput] = useState("");
+  const [shortcutBusy, setShortcutBusy] = useState(false);
+
+  // Load the configured global shortcut when the modal opens.
+  useEffect(() => {
+    if (!open) return;
+    void getHotkey().then((s) => {
+      setShortcutState(s);
+      setShortcutInput(s);
+    });
+  }, [open]);
 
   // Never keep a typed key (or stale feedback) around while closed.
   useEffect(() => {
@@ -124,6 +138,21 @@ export default function SettingsModal({
     else window.open(current.keyUrl, "_blank", "noopener,noreferrer");
   };
 
+  const saveShortcut = async () => {
+    if (shortcutBusy || !shortcutInput.trim()) return;
+    setShortcutBusy(true);
+    setFeedback(null);
+    try {
+      await setHotkey(shortcutInput.trim());
+      setShortcutState(shortcutInput.trim());
+      setFeedback({ kind: "ok", text: "Global shortcut updated." });
+    } catch (error) {
+      setFeedback({ kind: "error", text: normalizeAiError(error).message });
+    } finally {
+      setShortcutBusy(false);
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(event) => event.stopPropagation()}>
@@ -175,7 +204,12 @@ export default function SettingsModal({
 
             <div className="provider-line">
               <span className="setting-title">{providerLabel}</span>
-              <span className="setting-desc">{status?.model ?? current?.model ?? "…"}</span>
+              <span className="setting-desc">
+                {status?.model ?? current?.model ?? "…"}{" "}
+                {status?.supportsVision || current?.supportsVision
+                  ? "· supports images"
+                  : "· text only"}
+              </span>
             </div>
 
             <form className="key-form" onSubmit={save}>
@@ -245,6 +279,41 @@ export default function SettingsModal({
                 {feedback.text}
               </p>
             )}
+          </section>
+
+          <section className="settings-section">
+            <h3>Global shortcut</h3>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">
+                  Open Bob shortcut
+                </div>
+                <div className="setting-desc">
+                  Press {shortcutState || shortcutInput} from any app to open
+                  Bob. Changes take effect immediately.
+                </div>
+              </div>
+              <div className="shortcut-input">
+                <input
+                  id="global-shortcut"
+                  className="text-input"
+                  type="text"
+                  spellCheck={false}
+                  value={shortcutInput}
+                  onChange={(event) => setShortcutInput(event.target.value)}
+                  placeholder="e.g. CommandOrControl+Space"
+                  disabled={shortcutBusy}
+                />
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={saveShortcut}
+                  disabled={shortcutBusy || !shortcutInput.trim()}
+                >
+                  {shortcutBusy ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
           </section>
 
           <section className="settings-section">

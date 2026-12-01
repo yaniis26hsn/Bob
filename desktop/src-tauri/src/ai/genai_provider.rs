@@ -4,7 +4,8 @@ use std::time::Duration;
 use futures_util::StreamExt;
 use genai::adapter::AdapterKind;
 use genai::chat::{
-    ChatMessage, ChatOptions, ChatRequest as ProviderChatRequest, ChatStreamEvent,
+    Binary, ChatMessage, ChatOptions, ChatRequest as ProviderChatRequest, ChatRole,
+    ChatStreamEvent, ContentPart,
 };
 use genai::resolver::{AuthData, Endpoint};
 use genai::{ModelIden, ServiceTarget};
@@ -28,6 +29,7 @@ const READ_TIMEOUT: Duration = Duration::from_secs(120);
 pub struct GenAiProvider {
     client: genai::Client,
     model: String,
+    supports_vision: bool,
 }
 
 impl GenAiProvider {
@@ -64,6 +66,7 @@ impl GenAiProvider {
         Ok(Self {
             client,
             model: descriptor.default_model.to_string(),
+            supports_vision: descriptor.supports_vision,
         })
     }
 
@@ -74,7 +77,7 @@ impl GenAiProvider {
     }
 
     fn provider_request(request: ChatRequest) -> ProviderChatRequest {
-        let messages = request
+        let mut messages = request
             .turns
             .into_iter()
             .map(|turn| match turn.role {
@@ -83,6 +86,22 @@ impl GenAiProvider {
             })
             .collect::<Vec<_>>();
 
+        // Attachments ride on the latest user turn so the model can see them.
+        if let Some(last_user) = messages.iter_mut().rfind(|m| m.role == ChatRole::User) {
+            for attachment in request.attachments {
+                let b64 = base64::Engine::encode(
+                    &base64::engine::general_purpose::STANDARD,
+                    &attachment.data,
+                );
+                let binary = Binary::from_base64(
+                    attachment.mime_type,
+                    b64,
+                    attachment.name,
+                );
+                last_user.content.push(ContentPart::Binary(binary));
+            }
+        }
+
         ProviderChatRequest::new(messages).with_system(request.system)
     }
 }
@@ -90,6 +109,10 @@ impl GenAiProvider {
 impl AiProvider for GenAiProvider {
     fn model(&self) -> &str {
         &self.model
+    }
+
+    fn supports_vision(&self) -> bool {
+        self.supports_vision
     }
 
     async fn stream_chat(

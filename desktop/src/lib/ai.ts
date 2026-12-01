@@ -34,6 +34,13 @@ export interface ChatStreamOptions {
   generationId: string;
   /** Retries reuse the prompt already stored in the session. */
   retry?: boolean;
+  /** Attachments sent with this turn only; they are not stored in the session context. */
+  attachments?: Array<{
+    mimeType: string;
+    /** Base64-encoded payload (no `data:` prefix). */
+    data: string;
+    name?: string;
+  }>;
 }
 
 /** Shared copy for the most common recovery path. */
@@ -49,6 +56,7 @@ const MOCK_PROVIDERS: ProviderInfo[] = [
     label: "Mock provider",
     model: "mock-stream",
     keyUrl: "",
+    supportsVision: false,
   },
 ];
 
@@ -57,6 +65,7 @@ const MOCK_STATUS: AiStatus = {
   providerLabel: "Mock provider",
   model: "mock-stream",
   configured: true,
+  supportsVision: false,
 };
 
 const MOCK_SESSION: SessionInfo = { turns: 0, contextTurns: 0 };
@@ -122,6 +131,16 @@ export async function clearSession(): Promise<void> {
   await invoke("session_clear");
 }
 
+export async function getHotkey(): Promise<string> {
+  if (!isTauri()) return "CommandOrControl+Space";
+  return invoke<string>("hotkey_get");
+}
+
+export async function setHotkey(shortcut: string): Promise<void> {
+  if (!isTauri()) return;
+  await invoke("hotkey_set", { shortcut });
+}
+
 /**
  * Starts a generation and forwards provider events to the caller.
  *
@@ -133,7 +152,8 @@ export function streamChat(
   options: ChatStreamOptions,
   handlers: ChatStreamHandlers,
 ): ChatStreamHandle {
-  const { provider, prompt, generationId, retry = false } = options;
+  const { provider, prompt, generationId, retry = false, attachments = [] } =
+    options;
 
   if (!isTauri()) {
     let cancelled = false;
@@ -171,7 +191,16 @@ export function streamChat(
 
   void invoke("ai_stream", {
     provider,
-    request: { generationId, prompt, retry },
+    request: {
+      generationId,
+      prompt,
+      retry,
+      attachments: attachments.map((a) => ({
+        mimeType: a.mimeType,
+        data: a.data,
+        name: a.name,
+      })),
+    },
     channel,
   }).catch((error) => handlers.onError(normalizeAiError(error)));
 

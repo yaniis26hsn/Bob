@@ -6,7 +6,7 @@ import {
   streamChat,
   type AiErrorPayload,
 } from "../lib/ai";
-import type { ChatMessage, MessageStatus } from "../types/chat";
+import type { Attachment, ChatMessage, MessageStatus } from "../types/chat";
 import { useAiStore } from "./ai";
 
 let sequence = 0;
@@ -22,10 +22,12 @@ interface CancellationToken {
 interface ChatState {
   messages: ChatMessage[];
   isGenerating: boolean;
-  send: (text: string) => Promise<void>;
+  quickAction: string | null;
+  send: (text: string, attachments?: Attachment[]) => Promise<void>;
   cancel: () => void;
   retry: (assistantId: string) => Promise<void>;
   newChat: () => void;
+  setQuickAction: (action: string | null) => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => {
@@ -85,6 +87,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     prompt: string,
     token: CancellationToken,
     retry: boolean,
+    attachments: Attachment[] = [],
   ) => {
     const handle = streamChat(
       {
@@ -92,6 +95,11 @@ export const useChatStore = create<ChatState>((set, get) => {
         prompt,
         generationId: token.id,
         retry,
+        attachments: attachments.map((a) => ({
+          mimeType: a.mimeType,
+          data: a.data,
+          name: a.name,
+        })),
       },
       {
         onDelta: (text) => {
@@ -142,16 +150,19 @@ export const useChatStore = create<ChatState>((set, get) => {
   return {
     messages: [],
     isGenerating: false,
+    quickAction: null,
 
-    send: async (text) => {
+    send: async (text, attachments: Attachment[] = []) => {
       const prompt = text.trim();
       // Guard against duplicate sends from rapid clicks / Enter spam.
-      if (!prompt || get().isGenerating) return;
+      // Attachments alone are enough to send a turn.
+      if ((!prompt && attachments.length === 0) || get().isGenerating) return;
 
       const user: ChatMessage = {
         id: nextId("m"),
         role: "user",
         content: prompt,
+        attachments,
         createdAt: Date.now(),
         status: "complete",
       };
@@ -161,6 +172,7 @@ export const useChatStore = create<ChatState>((set, get) => {
           id: nextId("m"),
           role: "assistant",
           content: "",
+          attachments: [],
           createdAt: Date.now(),
           status: "error",
           error: MISSING_API_KEY_ERROR,
@@ -176,6 +188,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         id: nextId("m"),
         role: "assistant",
         content: "",
+        attachments: [],
         createdAt: Date.now(),
         status: "streaming",
       };
@@ -185,7 +198,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         isGenerating: true,
       }));
 
-      run(assistant.id, prompt, token, false);
+      run(assistant.id, prompt, token, false, attachments);
     },
 
     cancel: () => {
@@ -245,8 +258,9 @@ export const useChatStore = create<ChatState>((set, get) => {
       }));
 
       // Rust already holds the prompt for this turn; re-sending it would
-      // duplicate it in the context.
-      run(assistantId, prompt.content, token, true);
+      // duplicate it in the context. Keep the original attachments so the
+      // image/screen is re-sent with the retry.
+      run(assistantId, prompt.content, token, true, prompt.attachments);
     },
 
     newChat: () => {
@@ -259,5 +273,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       set({ messages: [], isGenerating: false });
       resetSession();
     },
+
+    setQuickAction: (action) => set({ quickAction: action }),
   };
 });

@@ -1,4 +1,4 @@
-import { writeText as tauriWriteText } from "@tauri-apps/plugin-clipboard-manager";
+import { readText as tauriReadText, writeText as tauriWriteText } from "@tauri-apps/plugin-clipboard-manager";
 
 import { isTauri } from "./tauri";
 
@@ -21,4 +21,15 @@ export async function copyText(text: string): Promise<void> {
   } catch {
     // Clipboard unavailable; nothing safe left to try.
   }
+}
+
+/**
+ * Read text from the clipboard exactly once, only when the user explicitly
+ * asks. Never monitors continuously.
+ */
+export async function readText(): Promise<string> {
+  if (isTauri()) {
+    return tauriReadText();
+  }
+  return navigator.clipboard.readText();
 }

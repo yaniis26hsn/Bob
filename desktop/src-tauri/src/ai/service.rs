@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::ai::error::AiError;
-use crate::ai::provider::{AiProvider, ChatRequest};
+use crate::ai::provider::{AiProvider, Attachment, ChatRequest};
 use crate::ai::session::ChatTurn;
 use crate::ai::{build_system_prompt, Cancellation, SystemPromptOptions};
 
@@ -24,16 +24,23 @@ impl<P: AiProvider> AiService<P> {
         self.provider.model()
     }
 
+    pub fn supports_vision(&self) -> bool {
+        self.provider.supports_vision()
+    }
+
     /// Streams a reply for the given turns. Cancellation is checked by the
     /// provider while it waits on the network, so Stop feels immediate.
+    /// Attachments are sent with the latest user turn only.
     pub async fn stream(
         &self,
         turns: Vec<ChatTurn>,
+        attachments: Vec<Attachment>,
         cancellation: Arc<Cancellation>,
         on_token: &mut (dyn FnMut(String) + Send),
     ) -> Result<(), AiError> {
         let request = ChatRequest {
             turns,
+            attachments,
             system: build_system_prompt(&SystemPromptOptions::default()),
         };
 
@@ -66,6 +73,7 @@ mod tests {
         ) -> Result<(), AiError> {
             assert!(request.system.contains("You are Bob"));
             assert_eq!(request.turns, vec![ChatTurn::user("hello")]);
+            assert!(request.attachments.is_empty());
             on_token("hi".to_string());
             Ok(())
         }
@@ -81,6 +89,12 @@ mod tests {
         assert_eq!(service.model(), "echo-1");
     }
 
+    #[test]
+    fn service_exposes_vision_support() {
+        let service = AiService::new(EchoProvider);
+        assert!(!service.supports_vision());
+    }
+
     #[tokio::test]
     async fn service_builds_the_system_prompt_before_streaming() {
         let service = AiService::new(EchoProvider);
@@ -88,6 +102,7 @@ mod tests {
         service
             .stream(
                 vec![ChatTurn::user("hello")],
+                vec![],
                 Arc::new(Cancellation::default()),
                 &mut |text| tokens.push(text),
             )

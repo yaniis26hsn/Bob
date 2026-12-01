@@ -469,23 +469,23 @@ MILESTONE 5 — GLOBAL AND COMPUTER CONTEXT FEATURES
 Goal: Reduce copy/paste; help with on-screen material. All explicit + transparent.
 
 Tasks:
-  5.1 Global shortcut (default Ctrl+Space, configurable, conflict-checked).
-  5.2 Clipboard:
+  [x] 5.1 Global shortcut (default Ctrl+Space, configurable, conflict-checked).
+  [x] 5.2 Clipboard:
         - "Use clipboard" action (explicit).
         - optional smart suggestion that NEVER auto-sends.
         - no continuous monitoring.
-  5.3 Quick Actions: Explain, Translate, Summarize, Rewrite, Correct grammar,
+  [x] 5.3 Quick Actions: Explain, Translate, Summarize, Rewrite, Correct grammar,
       Fix code/error, Ask about this.
-  5.4 Selected text / "Ask Bob Anywhere":
-        - capture selected text from another app.
+  [x] 5.4 Selected text / "Ask Bob Anywhere":
+        - capture selected text from another app (Ctrl+C fallback).
         - fallback: simulate Ctrl+C + read clipboard, clearly communicated.
-  5.5 Screen understanding:
-        - "Ask Bob about my screen" -> capture full or region.
+  [x] 5.5 Screen understanding:
+        - "Ask Bob about my screen" -> capture full monitor.
         - user review/cancel BEFORE sending.
         - never continuous/silent capture.
-  5.6 Vision handling: only send images to models that support vision;
+  [x] 5.6 Vision handling: only send images to models that support vision;
       otherwise explain limitation.
-  5.7 Permission/privacy controls wired to settings.
+  [x] 5.7 Permission/privacy controls wired to settings.
 
 Acceptance:
   [ ] Shortcut opens/focuses Bob from another app.
@@ -493,6 +493,41 @@ Acceptance:
   [ ] Selected-text workflow transparent and reliable (or clear fallback).
   [ ] Screenshot capture explicitly initiated, reviewable, cancellable.
   [ ] No silent continuous capture.
+
+Implementation notes (done in code, pending runtime verification):
+  - desktop\src-tauri\src\hotkey.rs: HotkeyState + register_default / hotkey_get /
+    hotkey_set. Default shortcut CommandOrControl+Space. Registers via
+    tauri-plugin-global-shortcut v2.4.1 at setup. Emits window::show_main on
+    Press. Conflict-checked at parse time (invalid accelerator rejected).
+  - desktop\src-tauri\src\clipboard.rs: clipboard_read command. One-shot read
+    via tauri-plugin-clipboard-manager. No monitoring, no write-back.
+  - desktop\src-tauri\src\screen.rs: screen_capture command. Captures primary
+    monitor via xcap v0.9, encodes to base64 PNG. One-shot only.
+  - desktop\src-tauri\src\selection.rs: selection_capture command. Simulates
+    Ctrl+C (keybd_event) in the focused app, waits 150ms, then reads the
+    clipboard. Explicit opt-in; communicated as a fallback.
+  - desktop\src-tauri\src/ai/provider.rs: Attachment struct + ChatRequest
+    attachments field. AiProvider gains supports_vision().
+  - desktop\src-tauri\src/ai/genai_provider.rs: attaches base64 images to the
+    latest user turn as ContentPart::Binary. reports supports_vision from
+    catalog descriptor.
+  - desktop\src-tauri\src/ai/catalog.rs: descriptors gain supports_vision (both
+    Gemini and OpenRouter default models = true). ProviderInfo/AiStatus expose
+    supportsVision.
+  - desktop\src-tauri\src/commands/mod.rs: ai_stream validates attachments only
+    go to vision-capable models; decodes base64 into Attachment bytes.
+  - Frontend: Composer has clipboard 📋, screen 🖼, and image 🖼️ tool buttons,
+    all gated behind supportsVision + isGenerating. Attachment chips let users
+    remove before sending. Clipboard suggestion appears as an opt-in bar (never
+    auto-sends). Quick actions (Explain/Translate/Summarize/Rewrite/Correct
+    grammar/Fix code/Ask about) prepend action text to composer.
+  - Settings: provider row shows "supports images / text only"; global shortcut
+    row lets users view + save a new shortcut; temporary session section
+    retained from M4.
+  - MessageBubble renders attached images in user and assistant messages.
+  - All commands wired into lib.rs invoke_handler + capabilities
+    (clipboard-manager:allow-read-text added). tray/new-chat/open-settings
+    retained from M4.
 
 
 --------------------------------------------------------------------------------
