@@ -37,12 +37,14 @@ pub trait AiProvider: Send + Sync {
         true
     }
 
-    /// Streams text tokens through `on_token`. Returns `Err(AiError::cancelled())`
-    /// when the caller cancels, so the caller can tell cancel apart from a
-    /// provider failure.
+    /// Streams text tokens through `on_token`. `model_override` lets the
+    /// caller use a different model than the provider's default for this turn
+    /// only (mid-session model switch without losing context). Returns
+    /// `Err(AiError::cancelled())` when the caller cancels.
     async fn stream_chat(
         &self,
         request: ChatRequest,
+        model_override: Option<&str>,
         cancellation: Arc<Cancellation>,
         on_token: &mut (dyn FnMut(String) + Send),
     ) -> Result<(), AiError>;

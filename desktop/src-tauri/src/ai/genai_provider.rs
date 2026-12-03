@@ -118,18 +118,20 @@ impl AiProvider for GenAiProvider {
     async fn stream_chat(
         &self,
         request: ChatRequest,
+        model_override: Option<&str>,
         cancellation: Arc<Cancellation>,
         on_token: &mut (dyn FnMut(String) + Send),
     ) -> Result<(), AiError> {
         let chat_request = Self::provider_request(request);
 
         let options = Self::stream_options();
+        let model = model_override.unwrap_or(&self.model);
         // Also race the connection phase, so Stop works before the first token.
         let response = tokio::select! {
             biased;
             _ = cancellation.cancelled() => return Err(AiError::cancelled()),
             response = self.client.exec_chat_stream(
-                self.model.as_str(),
+                model,
                 chat_request,
                 Some(&options),
             ) => response.map_err(|error| AiError::from_genai(&error))?,

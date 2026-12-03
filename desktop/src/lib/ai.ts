@@ -4,6 +4,7 @@ import type {
   AiErrorPayload,
   AiStatus,
   AiStreamEvent,
+  Preferences,
   ProviderInfo,
   SessionInfo,
 } from "../types/ai";
@@ -13,6 +14,7 @@ import { isTauri } from "./tauri";
 export type {
   AiErrorPayload,
   AiStatus,
+  Preferences,
   ProviderInfo,
   SessionInfo,
 } from "../types/ai";
@@ -41,6 +43,8 @@ export interface ChatStreamOptions {
     data: string;
     name?: string;
   }>;
+  /** Optional model override for this turn only (mid-session switch without losing context). */
+  model?: string;
 }
 
 /** Shared copy for the most common recovery path. */
@@ -152,7 +156,7 @@ export function streamChat(
   options: ChatStreamOptions,
   handlers: ChatStreamHandlers,
 ): ChatStreamHandle {
-  const { provider, prompt, generationId, retry = false, attachments = [] } =
+  const { provider, prompt, generationId, retry = false, attachments = [], model } =
     options;
 
   if (!isTauri()) {
@@ -195,6 +199,7 @@ export function streamChat(
       generationId,
       prompt,
       retry,
+      model,
       attachments: attachments.map((a) => ({
         mimeType: a.mimeType,
         data: a.data,
@@ -211,4 +216,35 @@ export function streamChat(
       });
     },
   };
+}
+
+export async function getPreferences(): Promise<Preferences> {
+  if (!isTauri()) {
+    return {
+      defaultProvider: "gemini",
+      defaultModels: {},
+      responseStyle: "balanced",
+      codeMode: false,
+      customInstructions: "",
+      explanationLevel: "beginner",
+    };
+  }
+  return invoke<Preferences>("preferences_get");
+}
+
+export async function setPreferences(
+  partial: Partial<Preferences>,
+): Promise<Preferences> {
+  if (!isTauri()) {
+    return {
+      defaultProvider: "gemini",
+      defaultModels: {},
+      responseStyle: "balanced",
+      codeMode: false,
+      customInstructions: "",
+      explanationLevel: "beginner",
+      ...partial,
+    };
+  }
+  return invoke<Preferences>("preferences_set", partial);
 }

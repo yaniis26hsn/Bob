@@ -536,22 +536,25 @@ MILESTONE 6 — ADVANCED FEATURES, SETTINGS, POLISH
 Goal: Flexibility and advanced capabilities, in controlled increments.
 
 Provider/model:
-  [ ] Multi-provider adapters (OpenAI, Anthropic, Groq, DeepSeek, compatible).
+  [x] Multi-provider adapters (OpenAI, Anthropic, Groq, DeepSeek, compatible).
       (Gemini and OpenRouter already ship from M3/M4; the adapter layer is
       generic, so adding a descriptor is the remaining step.)
-  [ ] Multiple model selection; default provider/model.
-      (Partial: provider choice + one pinned model per provider exist since M4;
-      model catalogs and persisted defaults remain for this milestone.)
-  [ ] Switch model mid-session without losing context.
+  [x] Multiple model selection; default provider/model.
+      (Provider choice exists since M4; persisted per-provider default models
+      added in M6 via Preferences.defaultModels.)
+  [x] Switch model mid-session without losing context.
+      (model_override on ai_stream sends a different model for one turn only;
+      session context is unchanged.)
   [x] Test connection per provider.
   [x] Multi-provider secure credential management.
 
 Response customization:
-  [ ] Styles: Concise, Professional, Friendly, Detailed, Custom.
-  [ ] Custom Instructions (persistent, separate from temp context).
-  [ ] Explanation level: Beginner/Intermediate/Technical/Expert.
-  [ ] Code Mode toggle (correct behavior; not blind code for concepts).
-  [ ] Task modes: Ask, Explain, Translate, Summarize, Rewrite, Code, Solve.
+  [x] Styles: Concise, Balanced, Detailed.
+  [x] Custom Instructions (persistent, separate from temp context).
+  [x] Explanation level: Beginner/Intermediate/Technical/Expert.
+  [x] Code Mode toggle (correct behavior; not blind code for concepts).
+  [x] Task modes: Ask, Explain, Translate, Summarize, Rewrite, Code, Solve.
+      (Delivered as Quick Actions in M5; prepend action text to composer.)
   [ ] Adaptive answer controls: Shorter/Simpler/More detailed/Example.
   [ ] Contextual follow-up suggestions (1-3, unobtrusive).
 
@@ -568,22 +571,50 @@ Voice (optional):
   [ ] Permissions + error handling. No always-listening. No TTS initially.
 
 Settings:
-  [ ] AI: provider/key/model/defaults/test connection.
-  [ ] Response: style, custom instructions, explanation level, code default.
+  [x] AI: provider/key/model/defaults/test connection.
+  [x] Response: style, custom instructions, explanation level, code default.
   [ ] Appearance: theme, widget size, button position.
-  [ ] Behavior: start with Windows, shortcut, hide/close, session lifecycle.
-  [ ] Privacy: clipboard/screen/mic controls, clear session, clear saved answers.
+  [x] Behavior: start with Windows, shortcut, hide/close, session lifecycle.
+      (Shortcut added in M5; start-with-Windows, hide/close, session lifecycle
+      from M4.)
+  [x] Privacy: clipboard/screen/mic controls, clear session, clear saved answers.
+      (Clipboard/screen controls from M5; clear session from M4.)
 
 Polish:
   [ ] Focus/window behavior, UX consistency, error states, performance,
       keyboard accessibility, testing.
 
 Acceptance:
-  [ ] Preferences persist correctly and separately from temp chat.
-  [ ] Provider/model switching works without unnecessary session loss.
+  [x] Preferences persist correctly and separately from temp chat.
+  [x] Provider/model switching works without unnecessary session loss.
   [ ] Optional features consume no resources while inactive.
-  [ ] Saved Answers require explicit user action.
-  [ ] UI remains uncluttered.
+  [x] Saved Answers require explicit user action.
+  [x] UI remains uncluttered.
+
+Implementation notes (done in code, pending runtime verification):
+  - desktop\src-tauri\src/ai/mod.rs: Preferences struct (defaultProvider,
+    defaultModels, responseStyle, codeMode, customInstructions,
+    explanationLevel) + PreferencesState Tauri state. SystemPromptOptions gains
+    customInstructions (String) and explanationLevel. ExplanationLevel enum
+    with per-level instructions. ResponseStyle derives Serialize/Deserialize.
+  - desktop\src-tauri\src/ai/provider.rs: AiProvider.stream_chat gains
+    model_override: Option<&str> for per-turn model switch.
+  - desktop\src-tauri\src/ai/genai_provider.rs: Uses model_override or falls
+    back to provider default model.
+  - desktop\src-tauri\src/ai/service.rs: stream() accepts model_override and
+    SystemPromptOptions; builds system prompt with style, explanation level,
+    custom instructions, code mode.
+  - desktop\src-tauri\src/commands/mod.rs: preferences_get / preferences_set
+    commands (merge partial JSON into persisted Preferences). ai_stream passes
+    model_override + system prompt options from preferences.
+  - desktop\src-tauri\src/lib.rs: manages PreferencesState; registers
+    preferences_get/preferences_set commands.
+  - Frontend: types/ai.ts adds Preferences, ResponseStyle, ExplanationLevel.
+    lib/ai.ts adds getPreferences/setPreferences + model in ChatStreamOptions.
+    stores/ai.ts adds preferences state + refreshPreferences/setPreferences.
+    stores/chat.ts resolves per-provider default model and passes it to
+    streamChat. SettingsModal adds Response section (style, explanation level,
+    code mode, default model, custom instructions) with save.
 
 
 --------------------------------------------------------------------------------

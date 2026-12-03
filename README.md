@@ -53,7 +53,7 @@ website. Planned capabilities:
 - **Streaming responses** with stop/cancel and retry.
 - **Markdown** rendering, **syntax-highlighted code blocks**, and copy buttons.
 - **Temporary sessions** with natural follow-ups (bounded context, memory only).
-- **Adaptive answer length** — concise for quick questions, complete for real tasks.
+- **Adaptive answer length** with response styles (Concise / Balanced / Detailed).
 
 ### Multiple providers and models
 - Configurable providers: **Gemini** and **OpenRouter** today; **OpenAI,
@@ -62,7 +62,7 @@ website. Planned capabilities:
 - **Provider-independent architecture** so the UI never depends on one vendor.
 
 ### Response control
-- **Response styles**: Concise, Professional, Friendly, Detailed, Custom.
+- **Response styles**: Concise, Balanced, Detailed.
 - **Custom Instructions** ("what should Bob know about me / how should it respond").
 - **Explanation level**: Beginner, Intermediate, Technical, Expert.
 - **Code Mode** and **task modes** (Ask, Explain, Translate, Summarize, Rewrite,
@@ -149,7 +149,7 @@ All design and planning lives in the repo:
 ## 🗺 Roadmap
 
 Bob is built incrementally. Each milestone is scoped, implemented, tested, and
-reviewed before the next begins. Milestones 1-5 are implemented in code; runtime
+reviewed before the next begins. Milestones 1-6 are implemented in code; runtime
 verification of the desktop shell and live provider requests is in progress.
 
 | # | Milestone | Goal |

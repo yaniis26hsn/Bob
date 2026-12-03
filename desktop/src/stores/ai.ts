@@ -2,9 +2,12 @@ import { create } from "zustand";
 
 import {
   getAiStatus,
+  getPreferences,
   getSessionInfo,
   listProviders,
+  setPreferences,
   type AiStatus,
+  type Preferences,
   type ProviderInfo,
   type SessionInfo,
 } from "../lib/ai";
@@ -32,11 +35,14 @@ interface AiStore {
   providers: ProviderInfo[];
   status: AiStatus | null;
   session: SessionInfo | null;
+  preferences: Preferences | null;
   init: () => Promise<void>;
   selectProvider: (provider: string) => Promise<void>;
   refresh: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  refreshPreferences: () => Promise<void>;
   setStatus: (status: AiStatus) => void;
+  setPreferences: (partial: Partial<Preferences>) => Promise<void>;
 }
 
 export const useAiStore = create<AiStore>((set, get) => ({
@@ -44,6 +50,7 @@ export const useAiStore = create<AiStore>((set, get) => ({
   providers: [],
   status: null,
   session: null,
+  preferences: null,
 
   init: async () => {
     let providers: ProviderInfo[] = [];
@@ -61,7 +68,11 @@ export const useAiStore = create<AiStore>((set, get) => ({
     }
 
     set({ providers, provider });
-    await Promise.all([get().refresh(), get().refreshSession()]);
+    await Promise.all([
+      get().refresh(),
+      get().refreshSession(),
+      get().refreshPreferences(),
+    ]);
   },
 
   selectProvider: async (provider) => {
@@ -88,5 +99,22 @@ export const useAiStore = create<AiStore>((set, get) => ({
     }
   },
 
+  refreshPreferences: async () => {
+    try {
+      set({ preferences: await getPreferences() });
+    } catch {
+      // Preferences are informational; defaults apply if unavailable.
+    }
+  },
+
   setStatus: (status) => set({ status }),
+
+  setPreferences: async (partial) => {
+    try {
+      const updated = await setPreferences(partial);
+      set({ preferences: updated });
+    } catch {
+      // Preferences write failed; keep current state.
+    }
+  },
 }));

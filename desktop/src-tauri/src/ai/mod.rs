@@ -19,6 +19,120 @@ pub use provider::AiProvider;
 pub use service::AiService;
 pub use session::{SessionInfo, SessionState};
 
+/// How Bob tailors the depth of its answers. Persisted as a user preference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExplanationLevel {
+    #[default]
+    Beginner,
+    Intermediate,
+    Technical,
+    Expert,
+}
+
+impl ExplanationLevel {
+    pub fn instruction(self) -> &'static str {
+        match self {
+            Self::Beginner => {
+                "Explain in simple terms, avoiding jargon. Define any technical terms you use."
+            }
+            Self::Intermediate => {
+                "Assume a general technical audience. Use standard terms with brief context."
+            }
+            Self::Technical => {
+                "Assume a technical audience. Use precise terminology and include implementation details."
+            }
+            Self::Expert => {
+                "Assume an expert audience. Be dense, precise, and skip introductory material."
+            }
+        }
+    }
+}
+
+/// User preferences that persist across sessions, separate from temporary chat
+/// context. Managed by Tauri state and mirrored in frontend localStorage.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub struct Preferences {
+    /// Provider id used when the user hasn't chosen one.
+    pub default_provider: String,
+    /// Model override per provider, keyed by provider id.
+    pub default_models: serde_json::Map<String, serde_json::Value>,
+    pub response_style: ResponseStyle,
+    pub code_mode: bool,
+    /// User-supplied instructions appended to every system prompt. Separate
+    /// from the temporary conversation context.
+    pub custom_instructions: String,
+    pub explanation_level: ExplanationLevel,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            default_provider: catalog::default_provider().id.to_string(),
+            default_models: serde_json::Map::new(),
+            response_style: ResponseStyle::default(),
+            code_mode: false,
+            custom_instructions: String::new(),
+            explanation_level: ExplanationLevel::default(),
+        }
+    }
+}
+
+/// Persisted user preferences, separate from temporary session context.
+#[derive(Default)]
+pub struct PreferencesState {
+    inner: Mutex<Preferences>,
+}
+
+impl PreferencesState {
+    pub fn get(&self) -> Preferences {
+        self.inner.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    pub fn set(&self, prefs: Preferences) {
+        *self.inner.lock().unwrap_or_else(|p| p.into_inner()) = prefs;
+    }
+
+    /// Updates only the fields present in the partial payload.
+    pub fn merge(&self, partial: serde_json::Value) -> Preferences {
+        let mut current = self.get();
+        if let Some(obj) = partial.as_object() {
+            if let Some(v) = obj.get("default_provider") {
+                current.default_provider = v.as_str().unwrap_or(&current.default_provider).to_string();
+            }
+            if let Some(v) = obj.get("default_models") {
+                if let Some(m) = v.as_object() {
+                    current.default_models = m.clone();
+                }
+            }
+            if let Some(v) = obj.get("response_style") {
+                current.response_style = match v.as_str() {
+                    Some("concise") => ResponseStyle::Concise,
+                    Some("detailed") => ResponseStyle::Detailed,
+                    _ => ResponseStyle::Balanced,
+                };
+            }
+            if let Some(v) = obj.get("code_mode") {
+                current.code_mode = v.as_bool().unwrap_or(false);
+            }
+            if let Some(v) = obj.get("custom_instructions") {
+                current.custom_instructions = v.as_str().unwrap_or("").to_string();
+            }
+            if let Some(v) = obj.get("explanation_level") {
+                current.explanation_level = match v.as_str() {
+                    Some("beginner") => ExplanationLevel::Beginner,
+                    Some("technical") => ExplanationLevel::Technical,
+                    Some("expert") => ExplanationLevel::Expert,
+                    _ => ExplanationLevel::Intermediate,
+                };
+            }
+        }
+        self.set(current.clone());
+        current
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiStatus {
@@ -52,6 +166,10 @@ pub struct AiStreamRequest {
     /// session context.
     #[serde(default)]
     pub attachments: Vec<AttachmentInfo>,
+    /// Optional model override for this turn only (mid-session switch without
+    /// losing context).
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 /// Events sent to the UI over a Tauri channel.
@@ -123,7 +241,8 @@ impl AiState {
 }
 
 #[allow(dead_code)] // Concise/Detailed become selectable in Milestone 6.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ResponseStyle {
     Concise,
     #[default]
@@ -149,10 +268,14 @@ impl ResponseStyle {
 
 /// Foundation for the response settings that arrive in Milestone 6. The
 /// defaults already produce Bob's intended adaptive behavior.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct SystemPromptOptions {
     pub style: ResponseStyle,
     pub code_mode: bool,
+    /// User-supplied instructions applied to every turn, separate from
+    /// temporary context.
+    pub custom_instructions: String,
+    pub explanation_level: ExplanationLevel,
 }
 
 pub fn build_system_prompt(options: &SystemPromptOptions) -> String {
@@ -163,6 +286,8 @@ pub fn build_system_prompt(options: &SystemPromptOptions) -> String {
 
     prompt.push_str("Response style: ");
     prompt.push_str(options.style.instruction());
+    prompt.push_str("\n\nExplanation level: ");
+    prompt.push_str(options.explanation_level.instruction());
     prompt.push_str("\n\nGuidelines:\n");
     prompt.push_str("- Answer the question directly. Skip filler openers such as \"Sure\" or \"Great question\".\n");
     prompt.push_str("- Match length to the task:\n");
@@ -173,6 +298,11 @@ pub fn build_system_prompt(options: &SystemPromptOptions) -> String {
     prompt.push_str("- Put code in fenced blocks with a language tag.\n");
     prompt.push_str("- If a request is ambiguous, make a reasonable assumption and say so briefly.\n");
     prompt.push_str("- Be accurate. If you are unsure or don't know, say so instead of guessing.");
+
+    if !options.custom_instructions.is_empty() {
+        prompt.push_str("\n\nUser instructions: ");
+        prompt.push_str(&options.custom_instructions);
+    }
 
     if options.code_mode {
         prompt.push_str(
@@ -192,6 +322,7 @@ mod tests {
         let prompt = build_system_prompt(&SystemPromptOptions::default());
         assert!(prompt.contains("You are Bob"));
         assert!(prompt.contains("Response style: Be concise but complete"));
+        assert!(prompt.contains("Explanation level: Explain in simple terms"));
         assert!(prompt.contains("Match length to the task"));
     }
 
@@ -200,10 +331,36 @@ mod tests {
         let options = SystemPromptOptions {
             style: ResponseStyle::Concise,
             code_mode: true,
+            custom_instructions: "".to_string(),
+            explanation_level: ExplanationLevel::default(),
         };
         let prompt = build_system_prompt(&options);
         assert!(prompt.contains("runnable code"));
         assert!(prompt.contains("Keep answers short"));
+    }
+
+    #[test]
+    fn custom_instructions_appear_in_prompt() {
+        let options = SystemPromptOptions {
+            style: ResponseStyle::Balanced,
+            code_mode: false,
+            custom_instructions: "Always reply in French.".to_string(),
+            explanation_level: ExplanationLevel::default(),
+        };
+        let prompt = build_system_prompt(&options);
+        assert!(prompt.contains("Always reply in French"));
+    }
+
+    #[test]
+    fn technical_explanation_level_adds_detail_guideline() {
+        let options = SystemPromptOptions {
+            style: ResponseStyle::Balanced,
+            code_mode: false,
+            custom_instructions: "".to_string(),
+            explanation_level: ExplanationLevel::Technical,
+        };
+        let prompt = build_system_prompt(&options);
+        assert!(prompt.contains("precise terminology"));
     }
 
     #[test]

@@ -88,6 +88,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     token: CancellationToken,
     retry: boolean,
     attachments: Attachment[] = [],
+    model?: string,
   ) => {
     const handle = streamChat(
       {
@@ -95,6 +96,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         prompt,
         generationId: token.id,
         retry,
+        model,
         attachments: attachments.map((a) => ({
           mimeType: a.mimeType,
           data: a.data,
@@ -158,6 +160,10 @@ export const useChatStore = create<ChatState>((set, get) => {
       // Attachments alone are enough to send a turn.
       if ((!prompt && attachments.length === 0) || get().isGenerating) return;
 
+      const preferences = useAiStore.getState().preferences;
+      // Per-provider default model takes precedence over the provider's pinned default.
+      const model = preferences?.defaultModels[useAiStore.getState().provider];
+
       const user: ChatMessage = {
         id: nextId("m"),
         role: "user",
@@ -198,7 +204,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         isGenerating: true,
       }));
 
-      run(assistant.id, prompt, token, false, attachments);
+      run(assistant.id, prompt, token, false, attachments, model);
     },
 
     cancel: () => {
@@ -260,7 +266,9 @@ export const useChatStore = create<ChatState>((set, get) => {
       // Rust already holds the prompt for this turn; re-sending it would
       // duplicate it in the context. Keep the original attachments so the
       // image/screen is re-sent with the retry.
-      run(assistantId, prompt.content, token, true, prompt.attachments);
+      const preferences = useAiStore.getState().preferences;
+      const model = preferences?.defaultModels[useAiStore.getState().provider];
+      run(assistantId, prompt.content, token, true, prompt.attachments, model);
     },
 
     newChat: () => {

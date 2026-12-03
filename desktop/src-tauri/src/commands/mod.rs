@@ -4,7 +4,8 @@ use tauri::{AppHandle, Manager, State};
 use crate::ai::catalog::{self, ProviderDescriptor};
 use crate::ai::{
     AiError, AiErrorCode, AiService, AiState, AiStatus, AiStreamEvent, AiStreamRequest,
-    GenAiProvider, ProviderInfo, SessionInfo, SessionState,
+    GenAiProvider, ProviderInfo, Preferences, PreferencesState, SessionInfo, SessionState,
+    SystemPromptOptions,
 };
 use crate::ai::provider::Attachment;
 use crate::security;
@@ -34,6 +35,17 @@ fn service_for(
         security::load_api_key(descriptor.id)?.ok_or_else(AiError::missing_api_key)?;
     let provider = GenAiProvider::new(descriptor, api_key)?;
     Ok(AiService::new(provider))
+}
+
+/// Builds the system prompt options from persisted preferences plus any
+/// per-request overrides.
+fn system_prompt_options(prefs: &Preferences) -> SystemPromptOptions {
+    SystemPromptOptions {
+        style: prefs.response_style,
+        code_mode: prefs.code_mode,
+        custom_instructions: prefs.custom_instructions.clone(),
+        explanation_level: prefs.explanation_level,
+    }
 }
 
 #[tauri::command]
@@ -82,10 +94,21 @@ pub fn session_clear(session: State<'_, SessionState>) {
 }
 
 #[tauri::command]
+pub fn preferences_get(prefs: State<'_, PreferencesState>) -> Preferences {
+    prefs.get()
+}
+
+#[tauri::command]
+pub fn preferences_set(prefs: State<'_, PreferencesState>, partial: serde_json::Value) -> Preferences {
+    prefs.merge(partial)
+}
+
+#[tauri::command]
 pub async fn ai_stream(
     app: AppHandle,
     state: State<'_, AiState>,
     session: State<'_, SessionState>,
+    prefs: State<'_, PreferencesState>,
     provider: String,
     request: AiStreamRequest,
     channel: Channel<AiStreamEvent>,
@@ -134,8 +157,14 @@ pub async fn ai_stream(
         })
         .collect::<Result<Vec<_>, AiError>>()?;
 
-    // Snapshot the bounded context now, so a prompt sent while another
-    // generation is finishing still gets a coherent view of the conversation.
+    // Snapshot preferences and context now, so a prompt sent while another
+    // generation is finishing still gets a coherent view.
+    let prefs_snapshot = prefs.get();
+    let options = system_prompt_options(&prefs_snapshot);
+    let model_override = request
+        .model
+        .clone()
+        .filter(|m| !m.is_empty());
     let context = session.prepare(&prompt, request.retry);
     let cancellation = state.register(&request.generation_id);
     let generation_id = request.generation_id;
@@ -152,7 +181,14 @@ pub async fn ai_stream(
         };
 
         let result = service
-            .stream(context, attachments, cancellation.clone(), &mut on_token)
+            .stream(
+                context,
+                attachments,
+                model_override.as_deref(),
+                options,
+                cancellation.clone(),
+                &mut on_token,
+            )
             .await;
 
         match result {

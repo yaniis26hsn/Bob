@@ -8,7 +8,7 @@ mod security;
 mod tray;
 mod window;
 
-use ai::{AiState, SessionState};
+use ai::{AiState, PreferencesState, SessionState};
 use hotkey::{register_default, HotkeyState};
 use tauri::{Manager, WindowEvent};
 
@@ -25,6 +25,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AiState::default())
         .manage(SessionState::default())
+        .manage(PreferencesState::default())
         .manage(HotkeyState::new())
         .invoke_handler(tauri::generate_handler![
             commands::ai_list_providers,
@@ -36,6 +37,8 @@ pub fn run() {
             commands::ai_cancel,
             commands::session_info,
             commands::session_clear,
+            commands::preferences_get,
+            commands::preferences_set,
             crate::clipboard::clipboard_read,
             crate::screen::screen_capture,
             crate::selection::selection_capture,

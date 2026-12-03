@@ -4,15 +4,18 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   clearApiKey,
   getHotkey,
+  getPreferences,
   normalizeAiError,
   setApiKey,
   setHotkey,
+  setPreferences,
   testConnection,
 } from "../lib/ai";
 import type { Theme } from "../lib/theme";
 import { isTauri } from "../lib/tauri";
 import { useAiStore } from "../stores/ai";
 import { useChatStore } from "../stores/chat";
+import type { ExplanationLevel, ResponseStyle } from "../types/ai";
 
 interface SettingsModalProps {
   open: boolean;
@@ -53,15 +56,32 @@ export default function SettingsModal({
   const [shortcutState, setShortcutState] = useState("");
   const [shortcutInput, setShortcutInput] = useState("");
   const [shortcutBusy, setShortcutBusy] = useState(false);
+  const [prefsBusy, setPrefsBusy] = useState(false);
 
-  // Load the configured global shortcut when the modal opens.
+  // Response style
+  const [responseStyle, setResponseStyle] = useState<ResponseStyle>("balanced");
+  const [codeMode, setCodeMode] = useState(false);
+  const [explanationLevel, setExplanationLevel] = useState<ExplanationLevel>("beginner");
+  const [customInstructions, setCustomInstructions] = useState("");
+
+  // Per-provider default model for the current provider
+  const [defaultModel, setDefaultModel] = useState("");
+
+  // Load the configured global shortcut and preferences when the modal opens.
   useEffect(() => {
     if (!open) return;
     void getHotkey().then((s) => {
       setShortcutState(s);
       setShortcutInput(s);
     });
-  }, [open]);
+    void getPreferences().then((p) => {
+      setResponseStyle(p.responseStyle);
+      setCodeMode(p.codeMode);
+      setExplanationLevel(p.explanationLevel);
+      setCustomInstructions(p.customInstructions);
+      setDefaultModel(p.defaultModels[provider] ?? "");
+    });
+  }, [open, provider]);
 
   // Never keep a typed key (or stale feedback) around while closed.
   useEffect(() => {
@@ -150,6 +170,31 @@ export default function SettingsModal({
       setFeedback({ kind: "error", text: normalizeAiError(error).message });
     } finally {
       setShortcutBusy(false);
+    }
+  };
+
+  const savePreferences = async () => {
+    if (prefsBusy) return;
+    setPrefsBusy(true);
+    setFeedback(null);
+    try {
+      await setPreferences({
+        responseStyle,
+        codeMode,
+        explanationLevel,
+        customInstructions,
+        defaultModels: defaultModel
+          ? {
+              ...(useAiStore.getState().preferences?.defaultModels ?? {}),
+              [provider]: defaultModel,
+            }
+          : useAiStore.getState().preferences?.defaultModels ?? {},
+      });
+      setFeedback({ kind: "ok", text: "Response settings saved." });
+    } catch (error) {
+      setFeedback({ kind: "error", text: normalizeAiError(error).message });
+    } finally {
+      setPrefsBusy(false);
     }
   };
 
@@ -313,6 +358,118 @@ export default function SettingsModal({
                   {shortcutBusy ? "Saving…" : "Save"}
                 </button>
               </div>
+            </div>
+          </section>
+
+          <section className="settings-section">
+            <h3>Response</h3>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Style</div>
+                <div className="setting-desc">
+                  How long and detailed Bob's answers are.
+                </div>
+              </div>
+              <div className="shortcut-input">
+                <select
+                  id="response-style"
+                  className="text-input"
+                  value={responseStyle}
+                  onChange={(event) => setResponseStyle(event.target.value as ResponseStyle)}
+                  disabled={prefsBusy}
+                >
+                  <option value="concise">Concise</option>
+                  <option value="balanced">Balanced</option>
+                  <option value="detailed">Detailed</option>
+                </select>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Explanation level</div>
+                <div className="setting-desc">
+                  How technical Bob's explanations are.
+                </div>
+              </div>
+              <div className="shortcut-input">
+                <select
+                  id="explanation-level"
+                  className="text-input"
+                  value={explanationLevel}
+                  onChange={(event) =>
+                    setExplanationLevel(event.target.value as ExplanationLevel)
+                  }
+                  disabled={prefsBusy}
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="technical">Technical</option>
+                  <option value="expert">Expert</option>
+                </select>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Code Mode</div>
+                <div className="setting-desc">
+                  Prefer complete, runnable code in answers.
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`pill ${codeMode ? "primary" : ""}`}
+                onClick={() => setCodeMode((c) => !c)}
+                disabled={prefsBusy}
+              >
+                {codeMode ? "On" : "Off"}
+              </button>
+            </div>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Default model ({providerLabel})</div>
+                <div className="setting-desc">
+                  Model used for this provider unless overridden per turn.
+                </div>
+              </div>
+              <div className="shortcut-input">
+                <input
+                  id="default-model"
+                  className="text-input"
+                  type="text"
+                  spellCheck={false}
+                  value={defaultModel}
+                  onChange={(event) => setDefaultModel(event.target.value)}
+                  placeholder={status?.model ?? current?.model ?? "…"}
+                  disabled={prefsBusy}
+                />
+              </div>
+            </div>
+            <div className="setting-row">
+              <div>
+                <div className="setting-title">Custom instructions</div>
+                <div className="setting-desc">
+                  Applied to every turn, separate from temporary context.
+                </div>
+              </div>
+              <textarea
+                id="custom-instructions"
+                className="text-input"
+                value={customInstructions}
+                onChange={(event) => setCustomInstructions(event.target.value)}
+                rows={3}
+                placeholder="e.g. Always reply in French."
+                disabled={prefsBusy}
+              />
+            </div>
+            <div className="settings-actions">
+              <button
+                type="button"
+                className="pill primary"
+                onClick={savePreferences}
+                disabled={prefsBusy}
+              >
+                {prefsBusy ? "Saving…" : "Save response settings"}
+              </button>
             </div>
           </section>
 

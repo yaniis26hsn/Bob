@@ -22,6 +22,24 @@ export interface AiErrorPayload {
   action?: AiErrorAction | null;
 }
 
+export type ResponseStyle = "concise" | "balanced" | "detailed";
+
+export type ExplanationLevel =
+  | "beginner"
+  | "intermediate"
+  | "technical"
+  | "expert";
+
+/** Persisted user preferences, separate from temporary chat context. */
+export interface Preferences {
+  defaultProvider: string;
+  defaultModels: Record<string, string>;
+  responseStyle: ResponseStyle;
+  codeMode: boolean;
+  customInstructions: string;
+  explanationLevel: ExplanationLevel;
+}
+
 export interface AiStatus {
   provider: string;
   providerLabel: string;
