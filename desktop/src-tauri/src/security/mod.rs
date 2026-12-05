@@ -18,7 +18,7 @@ fn entry(provider: &str) -> Result<Entry, AiError> {
 fn validate_key(key: &str) -> Result<&str, AiError> {
     let key = key.trim();
     if key.is_empty() {
-        return Err(AiError::invalid_request("Enter your Gemini API key."));
+        return Err(AiError::invalid_request("Enter your API key."));
     }
     if key.len() > MAX_KEY_LEN {
         return Err(AiError::invalid_request("That API key looks too long."));

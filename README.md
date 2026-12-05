@@ -20,15 +20,9 @@ Ask Bob whenever you need help. Continue your work. Hide Bob when you're done.
 
 ## 📌 Project status
 
-> **🚧 Pre-alpha — Milestone 4 (temporary context) implemented.**
-> The original command-line prototype has been removed. The desktop application
-> is being built from scratch, milestone by milestone. The Tauri + React shell
-> (floating button, widget, system tray, lifecycle) and the full chat UI are in
-> place under [`desktop/`](desktop/), backed by real streamed responses through
-> a provider-independent Rust layer (Gemini and OpenRouter). API keys are stored
-> in Windows Credential Manager, and follow-up questions use a bounded,
-> in-memory conversation context that is never written to disk. Runtime
-> verification with a live key is the remaining step before Milestone 5.
+> **🚧 Pre-alpha — Milestones 1-6 implemented in code.** Runtime
+> verification of the desktop shell and live provider requests with a real API
+> key is the remaining step before release.
 
 Bob is being rebuilt as a **lightweight, always-accessible Windows desktop AI
 assistant**: a small floating button opens a compact chat widget so you can get
@@ -210,6 +204,18 @@ never shown again, logged, or sent to the frontend.
 ## ❤️ Built with
 
 [Tauri](https://tauri.app/) · [React](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Vite](https://vitejs.dev/) · [Rust](https://www.rust-lang.org/) · [genai](https://crates.io/crates/genai)
+
+---
+
+## 📦 Release
+
+Milestones 1-6 are implemented in code. Milestone 7 (release) produces a
+Windows installer via `npm run tauri build`. Runtime verification with a live
+API key is the remaining step before shipping.
+
+Release artifacts live under `desktop/src-tauri/target/release/` after a
+`npm run tauri build`. The deliverable is an unsigned Windows installer (MSI)
+plus release notes; signing can be added before public distribution.
 
 ---
 

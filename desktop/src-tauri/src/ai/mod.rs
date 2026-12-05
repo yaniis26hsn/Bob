@@ -240,7 +240,6 @@ impl AiState {
     }
 }
 
-#[allow(dead_code)] // Concise/Detailed become selectable in Milestone 6.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResponseStyle {
